@@ -81,10 +81,13 @@ export function confirmationMessage(appointment: Appointment, startDate: string,
 
 export function rejectionMessage(appointment: Appointment, link: string): string {
   const name = firstName(appointment);
-  const period = appointment.period ? PERIOD_LABELS[appointment.period].toLowerCase() : '';
+  // Por franja: "a la tarde". Con hora exacta: "a las 15:30 hs".
+  const when = appointment.period
+    ? ` a la ${PERIOD_LABELS[appointment.period].toLowerCase()}`
+    : ` a las ${argentinaParts(appointment.startDate).time} hs`;
   return [
     `¡Hola${name ? ` ${name}` : ''}! Gracias por pedir turno.`,
-    `No tenemos lugar el ${longDay(appointment.startDate)}${period ? ` a la ${period}` : ''}.`,
+    `No tenemos lugar el ${longDay(appointment.startDate)}${when}.`,
     '',
     `¿Te sirve otro día? Podés pedirlo de nuevo acá: ${link}`,
   ].join('\n');

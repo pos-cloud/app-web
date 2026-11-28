@@ -57,6 +57,16 @@ describe('pedidos de turno online', () => {
     expect(text).toContain('https://appointments.poscloud.ar/mi-negocio');
   });
 
+  it('si el cliente pidió hora exacta, el rechazo menciona esa hora', () => {
+    const exact = {
+      ...request,
+      period: undefined,
+      startDate: '2026-11-27T18:30:00.000Z',
+      endDate: '2026-11-27T19:15:00.000Z',
+    };
+    expect(rejectionMessage(exact, 'https://appointments.poscloud.ar/mi-negocio')).toContain('a las 15:30 hs');
+  });
+
   it('el link de WhatsApp usa solo dígitos y codifica el texto', () => {
     expect(whatsappUrl('+54 9 3564 368535', 'Hola ✅')).toBe('https://wa.me/5493564368535?text=Hola%20%E2%9C%85');
   });

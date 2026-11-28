@@ -52,14 +52,22 @@ export class OnlineRequestModalComponent implements OnInit {
     const start = argentinaParts(this.appointment.startDate);
     this.day = start.day;
     this.time = start.time;
+    // Pedido con hora exacta (sin franja): arranca con la duración que pidió el cliente.
+    if (!this.appointment.period) {
+      const minutes = Math.round(
+        (new Date(this.appointment.endDate).getTime() - new Date(this.appointment.startDate).getTime()) / 60000
+      );
+      if (minutes > 0) this.minutes = minutes;
+    }
   }
 
   protected get requestedLabel(): string {
     const from = argentinaParts(this.appointment.startDate).time;
     const to = argentinaParts(this.appointment.endDate).time;
-    const period = this.appointment.period ? PERIOD_LABELS[this.appointment.period] : 'Franja';
     const day = longDay(this.appointment.startDate);
-    return `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${period} (${from} a ${to})`;
+    const label = `${day.charAt(0).toUpperCase()}${day.slice(1)}`;
+    if (!this.appointment.period) return `${label} · a las ${from} hs (hora exacta)`;
+    return `${label} · ${PERIOD_LABELS[this.appointment.period]} (${from} a ${to})`;
   }
 
   protected get phoneLabel(): string {
