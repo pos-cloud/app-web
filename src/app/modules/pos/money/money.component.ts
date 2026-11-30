@@ -7,7 +7,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import * as moment from 'moment';
 import { Subscription } from 'rxjs';
 
-import { Movements, TransactionMovement, TransactionState, TransactionType, User } from '@types';
+import { Movements, TransactionMovement, TransactionState, TransactionType, User, View } from '@types';
 import { AddMovementOfCashComponent } from 'app/components/movement-of-cash/add-movement-of-cash/add-movement-of-cash.component';
 import { AddTransactionComponent } from 'app/components/transaction/add-transaction/add-transaction.component';
 import { Transaction } from 'app/components/transaction/transaction';
@@ -304,6 +304,25 @@ export class MoneyComponent implements OnInit, OnDestroy {
     this.refresh();
   }
 
+  private fetchTransaction(id: string): Promise<Transaction | null> {
+    return new Promise((resolve) => {
+      this._transactionService.getTransaction(id).subscribe(
+        (result) => {
+          if (result?.transaction) {
+            resolve(result.transaction);
+            return;
+          }
+          this._toastService.showToast(result);
+          resolve(null);
+        },
+        (error) => {
+          this._toastService.showToast(error);
+          resolve(null);
+        }
+      );
+    });
+  }
+
   private updateTransaction(transaction: Transaction): Promise<Transaction | null> {
     return new Promise((resolve) => {
       this._transactionService.update(transaction).subscribe(
@@ -333,12 +352,36 @@ export class MoneyComponent implements OnInit, OnDestroy {
     };
   }
 
-  public openView(transaction: Transaction): void {
+  public async openTransaction(transaction: Transaction): Promise<void> {
+    if (!transaction?._id) return;
+
+    const full = await this.fetchTransaction(transaction._id);
+    if (!full?.type) return;
+
+    const type = full.type;
+    if (type.view === View.Formal) {
+      this._router.navigate(['/transaction/view/formal', full._id]);
+      return;
+    }
+
+    if (type.automaticNumbering && type.requestArticles) {
+      this._router.navigate(['/pos/mostrador/editar-transaccion'], {
+        queryParams: { transactionId: full._id, returnURL: this._router.url },
+      });
+      return;
+    }
+
+    this.openIncomeOrExpense(full);
+  }
+
+  public openView(transaction: Transaction, event?: Event): void {
+    event?.stopPropagation();
     const modalRef = this._modalService.open(ViewTransactionComponent, { size: 'lg', backdrop: 'static' });
     modalRef.componentInstance.transactionId = transaction._id;
   }
 
-  public deleteTransaction(transaction: Transaction): void {
+  public deleteTransaction(transaction: Transaction, event?: Event): void {
+    event?.stopPropagation();
     const modalRef = this._modalService.open(DeleteTransactionComponent, { size: 'lg', backdrop: 'static' });
     modalRef.componentInstance.transactionId = transaction._id;
     modalRef.result.then(

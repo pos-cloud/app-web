@@ -463,6 +463,7 @@ export class CreateTransactionService {
         cashBoxImpact: 1,
         fixedOrigin: 1,
         transactionMovement: 1,
+        movement: 1,
         stockMovement: 1,
         maxOrderNumber: 1,
         requestEmployee: 1,

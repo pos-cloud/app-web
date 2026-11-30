@@ -69,12 +69,12 @@
               <app-progressbar [loading]="loading"></app-progressbar>
             </td>
           </tr>
-          <tr *ngFor="let transaction of transactions">
+          <tr class="money-row" *ngFor="let transaction of transactions" (click)="openTransaction(transaction)">
             <td align="left" width="120">
-              <button type="button" class="btn btn-success" (click)="openView(transaction)" title="Ver">
+              <button type="button" class="btn btn-success" (click)="openView(transaction, $event)" title="Ver">
                 <i class="fa fa-eye"></i>
               </button>
-              <button type="button" class="btn btn-danger" (click)="deleteTransaction(transaction)" title="Eliminar">
+              <button type="button" class="btn btn-danger" (click)="deleteTransaction(transaction, $event)" title="Eliminar">
                 <i class="fa fa-trash"></i>
               </button>
             </td>
