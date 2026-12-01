@@ -535,6 +535,48 @@
             </ng-template>
           </ngb-panel>
 
+          <!-- Panel Control de acceso (HikCentral) -->
+          <ngb-panel id="ControlAcceso">
+            <ng-template ngbPanelTitle>
+              <div class="row align-items-center">
+                <div class="col-auto pr-0">
+                  <i class="fa fa-id-card-o text-dark" style="font-size: 1.5rem" aria-hidden="true"></i>
+                </div>
+                <div>
+                  <p class="mb-0 h5 text-dark">Control de acceso</p>
+                </div>
+              </div>
+            </ng-template>
+            <ng-template ngbPanelContent>
+              <div class="row">
+                <div class="col-md-12">
+                  <div class="alert alert-info mb-3" role="alert">
+                    Planilla de socios para importar en HikCentral. El ID y la tarjeta son el DNI del cliente. Quien
+                    debe cuota sale con la vigencia vencida. Antes de importar, el departamento
+                    <strong>Socios</strong> tiene que existir en HikCentral.
+                  </div>
+                  <p class="text-muted mb-2" *ngIf="application?.accessControl?.lastExportDate">
+                    Última descarga: {{ application.accessControl.lastExportDate | date: 'dd/MM/yyyy HH:mm' }}
+                  </p>
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    [disabled]="accessControlLoading"
+                    (click)="downloadAccessControlModel()"
+                  >
+                    <i
+                      class="fa mr-1"
+                      [ngClass]="{ 'fa-download': !accessControlLoading, 'fa-spinner fa-spin': accessControlLoading }"
+                      aria-hidden="true"
+                    ></i>
+                    <span *ngIf="!accessControlLoading">Descargar modelo</span>
+                    <span *ngIf="accessControlLoading">Generando…</span>
+                  </button>
+                </div>
+              </div>
+            </ng-template>
+          </ngb-panel>
+
           <ngb-panel id="Catalogo">
             <ng-template ngbPanelTitle>
               <div class="row align-items-center">

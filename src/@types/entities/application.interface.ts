@@ -98,6 +98,10 @@ export interface Application extends Activity {
     maxDaysAhead?: number;
     periods?: { id: 'morning' | 'afternoon' | 'night'; from: string; to: string; enabled: boolean }[];
   };
+  accessControl?: {
+    /** Última descarga de la planilla de socios para HikCentral. */
+    lastExportDate?: string;
+  };
   claude?: {
     token: string;
     database: string;

@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { ModelService } from 'app/core/services/model.service';
 import { environment } from 'environments/environment';
@@ -26,5 +26,16 @@ export class ApplicationService extends ModelService {
       .set('Authorization', this._authService.getToken());
 
     return this._http.post(`${environment.apiv2}/claude-authorize`, body, { headers }).pipe(catchError((err) => of(err)));
+  }
+
+  /** Planilla de socios para importar en HikCentral. Headers: X-Exported-Count y X-Skipped-Count. */
+  public downloadAccessControlExcel(): Observable<HttpResponse<Blob>> {
+    const headers = new HttpHeaders().set('Authorization', this._authService.getToken());
+
+    return this._http.get(`${environment.apiv2}/access-control/excel`, {
+      headers,
+      responseType: 'blob',
+      observe: 'response',
+    });
   }
 }

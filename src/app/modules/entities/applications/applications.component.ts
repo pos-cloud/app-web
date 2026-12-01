@@ -70,6 +70,7 @@ export class ListApplicationsComponent implements OnInit, OnDestroy {
   public feArCrtLoadingIndex: number | null = null;
   public feArSaveLoadingIndex: number | null = null;
   public scaleCsvLoading: boolean = false;
+  public accessControlLoading: boolean = false;
   public focusEvent = new EventEmitter<boolean>();
   public feArPendingCrtFiles: File[][] = [];
 
@@ -569,6 +570,46 @@ export class ListApplicationsComponent implements OnInit, OnDestroy {
         error: (error) => {
           this._toastService.showToast(error);
           this.scaleCsvLoading = false;
+        },
+      });
+  }
+
+  public downloadAccessControlModel(): void {
+    this.accessControlLoading = true;
+
+    this._applicationService
+      .downloadAccessControlExcel()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          const url = window.URL.createObjectURL(response.body);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'control-de-acceso.xlsx';
+          document.body.appendChild(a);
+          a.click();
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+
+          if (this.application) {
+            this.application.accessControl = { lastExportDate: new Date().toISOString() };
+          }
+
+          const exported = Number(response.headers.get('X-Exported-Count') ?? 0);
+          const skipped = Number(response.headers.get('X-Skipped-Count') ?? 0);
+          if (skipped > 0) {
+            this._toastService.showToast(
+              null,
+              'warning',
+              '',
+              `Se exportaron ${exported} socios. Quedaron afuera ${skipped} por no tener un DNI válido o tenerlo repetido.`
+            );
+          }
+          this.accessControlLoading = false;
+        },
+        error: () => {
+          this._toastService.showToast(null, 'danger', '', 'No se pudo generar la planilla de control de acceso.');
+          this.accessControlLoading = false;
         },
       });
   }
