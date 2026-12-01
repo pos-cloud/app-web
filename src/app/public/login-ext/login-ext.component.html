@@ -104,11 +104,8 @@
       <div class="login-ext-qr" *ngIf="access">
         <img [src]="access.qr" alt="Código QR de acceso" />
         <p>{{ access.code }}</p>
-        <small>Código de prueba. Todavía no abre el lector.</small>
+        <small>Acercá el código al lector.</small>
       </div>
-      <button type="button" class="login-ext-access" [disabled]="accessLoading" (click)="requestAccess()">
-        {{ accessLoading ? 'Generando…' : 'Generar otro código' }}
-      </button>
       <button type="button" class="login-ext-text login-ext-modal-dismiss" (click)="closeQr()">Cerrar</button>
     </div>
   </div>
