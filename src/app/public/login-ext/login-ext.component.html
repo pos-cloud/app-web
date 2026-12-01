@@ -5,10 +5,10 @@
     <h1 *ngIf="!logo">{{ database }}</h1>
   </header>
 
-  <form *ngIf="!session" class="login-ext-card" [formGroup]="form" (ngSubmit)="login()">
+  <form *ngIf="!session && mode === 'login'" class="login-ext-card" [formGroup]="form" (ngSubmit)="login()">
     <label>
       <span>Usuario</span>
-      <input type="text" formControlName="user" autocomplete="username" placeholder="Email o usuario" />
+      <input type="text" formControlName="user" autocomplete="username" placeholder="DNI o email" />
     </label>
     <label>
       <span>Contraseña</span>
@@ -18,6 +18,32 @@
     <button type="submit" [disabled]="form.invalid || loading">
       {{ loading ? 'Ingresando…' : 'Ingresar' }}
     </button>
+    <button type="button" class="login-ext-text" (click)="setMode('register')">¿Primera vez? Creá tu cuenta</button>
+  </form>
+
+  <form
+    *ngIf="!session && mode === 'register'"
+    class="login-ext-card"
+    [formGroup]="registerForm"
+    (ngSubmit)="register()"
+  >
+    <label>
+      <span>DNI</span>
+      <input type="text" inputmode="numeric" formControlName="identificationValue" placeholder="Solo números" />
+    </label>
+    <label>
+      <span>Email</span>
+      <input type="email" formControlName="email" autocomplete="email" />
+    </label>
+    <label>
+      <span>Contraseña</span>
+      <input type="password" formControlName="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres" />
+    </label>
+    <p class="login-ext-error" *ngIf="error">{{ error }}</p>
+    <button type="submit" [disabled]="registerForm.invalid || loading">
+      {{ loading ? 'Creando cuenta…' : 'Crear cuenta' }}
+    </button>
+    <button type="button" class="login-ext-text" (click)="setMode('login')">Ya tengo cuenta</button>
   </form>
 
   <div *ngIf="session" class="login-ext-account">
@@ -33,8 +59,8 @@
 
     <div class="login-ext-member">
       <div>
-        <h2>{{ account?.member?.name || session.name }}</h2>
-        <p>{{ account?.company?.name || 'Tu cuenta' }}</p>
+        <h2>{{ account?.company?.name || account?.member?.name || session.name }}</h2>
+        <p>{{ account?.member?.email || session.email || 'Tu cuenta' }}</p>
       </div>
       <button type="button" class="login-ext-text" (click)="logout()">
         <i class="fa fa-sign-out" aria-hidden="true"></i>

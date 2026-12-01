@@ -23,6 +23,9 @@ export class LoginExtComponent implements OnInit {
   qrOpen = false;
   error = '';
   form: FormGroup;
+  registerForm: FormGroup;
+  /** Ingreso o alta de cuenta del socio. */
+  mode: 'login' | 'register' = 'login';
 
   constructor(
     private route: ActivatedRoute,
@@ -33,6 +36,39 @@ export class LoginExtComponent implements OnInit {
       user: ['', Validators.required],
       password: ['', Validators.required],
     });
+    this.registerForm = this.fb.group({
+      identificationValue: ['', [Validators.required, Validators.pattern(/^[\d.\s]+$/)]],
+      email: ['', [Validators.required, Validators.email]],
+      password: ['', [Validators.required, Validators.minLength(6)]],
+    });
+  }
+
+  setMode(mode: 'login' | 'register'): void {
+    this.mode = mode;
+    this.error = '';
+  }
+
+  register(): void {
+    if (this.registerForm.invalid || this.loading) return;
+    this.loading = true;
+    this.error = '';
+    const { identificationValue, email, password } = this.registerForm.getRawValue();
+    this.loginExt
+      .register(this.database, {
+        identificationValue: (identificationValue || '').replace(/\D/g, ''),
+        email: (email || '').trim(),
+        password: password || '',
+      })
+      .subscribe((result) => {
+        this.loading = false;
+        if (!result.session) {
+          this.error = result.message || 'No se pudo crear la cuenta.';
+          return;
+        }
+        this.session = result.session;
+        this.registerForm.reset();
+        this.loadAccount();
+      });
   }
 
   ngOnInit(): void {
@@ -100,6 +136,7 @@ export class LoginExtComponent implements OnInit {
     this.access = null;
     this.qrOpen = false;
     this.error = '';
+    this.mode = 'login';
     this.form.reset();
   }
 
