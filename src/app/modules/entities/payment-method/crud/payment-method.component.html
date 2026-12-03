@@ -124,7 +124,7 @@
             <label for="discountArticle">{{ 'discountArticle' | translate | capitalize }}:</label>
             <app-typeahead-dropdown
               [control]="paymentMethodForm.get('discountArticle')"
-              [data]="articles"
+              [service]="_articleService"
               [keyField]="'_id'"
               [displayField]="'description'"
             ></app-typeahead-dropdown>
@@ -160,7 +160,7 @@
             <label for="surchargeArticle">{{ 'surchargeArticle.description' | translate | capitalize }}:</label>
             <app-typeahead-dropdown
               [control]="paymentMethodForm.get('surchargeArticle')"
-              [data]="articles"
+              [service]="_articleService"
               [keyField]="'_id'"
               [displayField]="'description'"
             ></app-typeahead-dropdown>
@@ -198,7 +198,7 @@
             <label for="commissionArticle">{{ 'commissionArticle.description' | translate | capitalize }}:</label>
             <app-typeahead-dropdown
               [control]="paymentMethodForm.get('commissionArticle')"
-              [data]="articles"
+              [service]="_articleService"
               [keyField]="'_id'"
               [displayField]="'description'"
             ></app-typeahead-dropdown>
@@ -227,7 +227,7 @@
             >
             <app-typeahead-dropdown
               [control]="paymentMethodForm.get('administrativeExpenseArticle')"
-              [data]="articles"
+              [service]="_articleService"
               [keyField]="'_id'"
               [displayField]="'description'"
             ></app-typeahead-dropdown>
@@ -254,7 +254,7 @@
             <label for="otherExpenseArticle">{{ 'otherExpenseArticle.description' | translate | capitalize }}:</label>
             <app-typeahead-dropdown
               [control]="paymentMethodForm.get('otherExpenseArticle')"
-              [data]="articles"
+              [service]="_articleService"
               [keyField]="'_id'"
               [displayField]="'description'"
             ></app-typeahead-dropdown>
@@ -325,9 +325,10 @@
             <label for="account">{{ 'account.description' | translate | capitalize }}:</label>
             <app-typeahead-dropdown
               [control]="paymentMethodForm.get('account')"
-              [data]="accounts"
+              [service]="_accountService"
               [keyField]="'_id'"
               [displayField]="'description'"
+              [match]="{ operationType: { $ne: 'D' }, mode: 'Analitico' }"
             ></app-typeahead-dropdown>
           </div>
         </div>

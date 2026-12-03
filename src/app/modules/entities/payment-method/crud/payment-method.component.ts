@@ -6,12 +6,12 @@ import { CommonModule } from '@angular/common';
 import { AccountService } from '@core/services/account.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { ProgressbarModule } from '@shared/components/progressbar/progressbar.module';
-import { Account, ApiResponse, Article } from '@types';
+import { ApiResponse } from '@types';
 import { ToastService } from 'app/shared/components/toast/toast.service';
 import { TypeaheadDropdownComponent } from 'app/shared/components/typehead-dropdown/typeahead-dropdown.component';
 import { FocusDirective } from 'app/shared/directives/focus.directive';
 import { PipesModule } from 'app/shared/pipes/pipes.module';
-import { combineLatest, Subject } from 'rxjs';
+import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { PaymentMethod } from '../../../../components/payment-method/payment-method';
 import { ArticleService } from '../../../../core/services/article.service';
@@ -39,8 +39,6 @@ export class PaymentMethodComponent implements OnInit {
   public focusEvent = new EventEmitter<boolean>();
   public paymentMethodForm: UntypedFormGroup;
   private destroy$ = new Subject<void>();
-  public articles: Article[];
-  public accounts: Account[];
 
   constructor(
     public _paymentMethodService: PaymentMethodService,
@@ -89,31 +87,13 @@ export class PaymentMethodComponent implements OnInit {
     this.operation = pathUrl[3];
 
     if (this.operation === 'view' || this.operation === 'delete') this.paymentMethodForm.disable();
-    this.loading = true;
     this.setupConditionalArticleValidators();
 
-    combineLatest({
-      articles: this._articleService.find({ query: { operationType: { $ne: 'D' } } }),
-      accounts: this._accountService.find({ query: { operationType: { $ne: 'D' }, mode: 'Analitico' } }),
-    })
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: ({ articles, accounts }) => {
-          this.articles = articles ?? [];
-          this.accounts = accounts ?? [];
-          if (paymentMethodId) {
-            this.getPaymentMethod(paymentMethodId);
-          } else {
-            this.setValueForm();
-          }
-        },
-        error: (error) => {
-          this._toastService.showToast(error);
-        },
-        complete: () => {
-          this.loading = false;
-        },
-      });
+    if (paymentMethodId) {
+      this.getPaymentMethod(paymentMethodId);
+    } else {
+      this.setValueForm();
+    }
   }
 
   private setupConditionalArticleValidators(): void {
@@ -157,17 +137,11 @@ export class PaymentMethodComponent implements OnInit {
       name: this.paymentMethod?.name ?? '',
       code: this.paymentMethod?.code ?? 0,
       order: this.paymentMethod?.order ?? 0,
-      commissionArticle:
-        this.articles?.find((item) => item._id === this.paymentMethod?.commissionArticle?.toString()) ?? null,
-      administrativeExpenseArticle:
-        this.articles?.find((item) => item._id === this.paymentMethod?.administrativeExpenseArticle?.toString()) ??
-        null,
-      discountArticle:
-        this.articles?.find((item) => item._id === this.paymentMethod?.discountArticle?.toString()) ?? null,
-      surchargeArticle:
-        this.articles?.find((item) => item._id === this.paymentMethod?.surchargeArticle?.toString()) ?? null,
-      otherExpenseArticle:
-        this.articles?.find((item) => item._id === this.paymentMethod?.otherExpenseArticle?.toString()) ?? null,
+      commissionArticle: this.paymentMethod?.commissionArticle ?? null,
+      administrativeExpenseArticle: this.paymentMethod?.administrativeExpenseArticle ?? null,
+      discountArticle: this.paymentMethod?.discountArticle ?? null,
+      surchargeArticle: this.paymentMethod?.surchargeArticle ?? null,
+      otherExpenseArticle: this.paymentMethod?.otherExpenseArticle ?? null,
       discount: this.paymentMethod?.discount ?? 0.0,
       surcharge: this.paymentMethod?.surcharge ?? 0.0,
       commission: this.paymentMethod?.commission ?? 0.0,
@@ -183,7 +157,7 @@ export class PaymentMethodComponent implements OnInit {
       allowToFinance: this.paymentMethod?.allowToFinance ?? false,
       payFirstQuota: this.paymentMethod?.payFirstQuota ?? false,
       cashBoxImpact: this.paymentMethod?.cashBoxImpact ?? false,
-      account: this.accounts?.find((item) => item._id === this.paymentMethod?.account?.toString()) ?? null,
+      account: this.paymentMethod?.account ?? null,
 
       allowCurrencyValue: this.paymentMethod?.allowCurrencyValue ?? false,
       allowBank: this.paymentMethod?.allowBank ?? false,
