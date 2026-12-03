@@ -6,11 +6,6 @@ export const PUBLIC_ROUTES: Routes = [
     data: { public: true },
     loadComponent: () => import('./menu/menu.component').then((m) => m.MenuComponent),
   },
-  {
-    path: 'armar/:database',
-    data: { public: true },
-    loadComponent: () => import('./armar/armar.component').then((m) => m.ArmarComponent),
-  },
 ];
 
 export function isPublicExperienceUrl(url: string): boolean {
