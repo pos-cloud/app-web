@@ -553,19 +553,6 @@ export class CancellationTypeAutomaticComponent implements OnInit {
     });
   }
 
-  public getTransactions(query: string): Promise<Transaction[]> {
-    return new Promise<Transaction[]>((resolve, reject) => {
-      this._transactionService.getTransactions(query).subscribe(
-        (result) => {
-          if (result.transactions) {
-            resolve(result.transactions);
-          } else reject(result);
-        },
-        (error) => reject(error)
-      );
-    });
-  }
-
   public getNextTransactionNumber(typeId: string, origin: number, letter: string, excludeId?: string): Promise<number> {
     return new Promise<number>((resolve, reject) => {
       this._transactionService.getNextNumber(typeId, origin, letter, excludeId).subscribe(

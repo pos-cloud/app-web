@@ -735,15 +735,44 @@ export class PointOfSaleComponent implements OnInit {
     await this.getTransactionTypes(match).then(async (transactionTypes) => {
       if (transactionTypes && transactionTypes.length > 0) {
         if (openPending) {
-          let query = `where="$and":[{"state":{"$ne": "${TransactionState.Closed}"}},{"state":{"$ne":"${TransactionState.Canceled}"}},`;
-
           const originBranchId = this.getOriginBranchId();
+          const match: Record<string, unknown> = {
+            operationType: { $ne: 'D' },
+            state: { $nin: [TransactionState.Closed, TransactionState.Canceled] },
+            madein: this.posType,
+            'type._id': { $oid: transactionTypes[0]._id },
+            $or: [{ table: { $exists: false } }, { table: null }],
+          };
           if (originBranchId) {
-            query += `{"branch":"${originBranchId}"},`;
+            match.branch = { $oid: originBranchId };
           }
 
-          query += `{"madein":"${this.posType}"},{"type":"${transactionTypes[0]._id}"},{"$or":[{"table":{"$exists":false}},{"table":null}]}]&limit=1`;
-          await this.getTransactions(query).then((transactions) => {
+          const project = {
+            _id: 1,
+            operationType: 1,
+            state: 1,
+            madein: 1,
+            branch: 1,
+            table: 1,
+            number: 1,
+            origin: 1,
+            letter: 1,
+            orderNumber: 1,
+            endDate: 1,
+            CAE: 1,
+            SATStamp: 1,
+            stringSAT: 1,
+            CFDStamp: 1,
+            'type._id': 1,
+            'type.orderNumber': 1,
+            'company._id': 1,
+            'depositOrigin._id': 1,
+            'depositDestination._id': 1,
+            'branchOrigin._id': 1,
+            'branchDestination._id': 1,
+          };
+
+          await this.getTransactions(project, match, 1).then((transactions) => {
             if (transactions && transactions.length > 0) {
               this.transaction = transactions[0];
               this.tableSelected = this.transaction.table;
@@ -1939,19 +1968,19 @@ export class PointOfSaleComponent implements OnInit {
     });
   }
 
-  public getTransactions(query: string): Promise<Transaction[]> {
-    return new Promise<Transaction[]>((resolve, reject) => {
-      this._transactionService.getTransactions(query).subscribe(
+  public getTransactions(
+    project: Record<string, unknown>,
+    match: Record<string, unknown>,
+    limit = 0
+  ): Promise<Transaction[]> {
+    return new Promise<Transaction[]>((resolve) => {
+      this._transactionService.getAll({ project, match, sort: {}, group: {}, limit, skip: 0 }).subscribe(
         (result) => {
-          if (!!result.transactions || result.transactions.length === 0) {
-            resolve(new Array());
-          } else {
-            resolve(result.transactions);
-          }
+          resolve(Array.isArray(result?.result) ? result.result : []);
         },
         (error) => {
           this.showMessage(error._body, 'danger', false);
-          resolve(new Array());
+          resolve([]);
         }
       );
     });
@@ -1979,6 +2008,8 @@ export class PointOfSaleComponent implements OnInit {
         creationUser: 1,
         tiendaNubeId: 1,
         'company.name': 1,
+        'company.address': 1,
+        'company.phones': 1,
         'type._id': 1,
         'type.allowEdit': 1,
         'type.name': 1,
@@ -2178,7 +2209,19 @@ export class PointOfSaleComponent implements OnInit {
 
   public checkFreeTable(): void {
     // Consultamos si existen transacciones abiertas por si perdio la relación.
-    this.getTransactions(`where="table":"${this.tableSelected._id}","state":"Abierto"`).then(async (transactions) => {
+    this.getTransactions(
+      {
+        _id: 1,
+        table: 1,
+        state: 1,
+        operationType: 1,
+      },
+      {
+        table: { $oid: this.tableSelected._id },
+        state: TransactionState.Open,
+        operationType: { $ne: 'D' },
+      }
+    ).then(async (transactions) => {
       if (transactions && transactions.length > 0) {
         this.tableSelected.state = TableState.Busy;
         this.tableSelected.lastTransaction = transactions[0];

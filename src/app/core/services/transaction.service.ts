@@ -28,51 +28,21 @@ export class TransactionService extends ModelService {
   }
 
   public getTransaction(_id: string): Observable<any> {
-    const URL = `${environment.api}/api/transaction`; // TODO:Migrar
+    const URL = `${environment.apiv2}/transactions/${_id}`;
 
     const headers = new HttpHeaders()
       .set('Content-Type', 'application/json')
       .set('Authorization', this._authService.getToken());
 
-    const params = new HttpParams().set('id', _id);
-
-    return this._http
-      .get(URL, {
-        headers: headers,
-        params: params,
-      })
-      .pipe(
-        map((res) => {
-          return res;
-        }),
-        catchError((err) => {
-          return of(err);
-        })
-      );
-  }
-
-  public getTransactions(query?: string): Observable<any> {
-    const URL = `${environment.api}/api/transactions`; // TODO:Migrar
-
-    const headers = new HttpHeaders()
-      .set('Content-Type', 'application/json')
-      .set('Authorization', this._authService.getToken());
-
-    const params = new HttpParams().set('query', query);
-
-    return this._http
-      .get(URL, {
-        headers: headers,
-        params: params,
-      })
-      .pipe(
-        map((res) => {
-          return res;
-        }),
-        catchError((err) => {
-          return of(err);
-        })
-      );
+    return this._http.get(URL, { headers }).pipe(
+      map((res: any) => {
+        if (res && res.transaction === undefined && res.result !== undefined) {
+          return { ...res, transaction: res.result };
+        }
+        return res;
+      }),
+      catchError((err) => of(err))
+    );
   }
 
   /** Vista de transacción: transaction + artículos + caja + cancelaciones en una llamada. */
