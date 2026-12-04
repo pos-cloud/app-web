@@ -321,10 +321,10 @@ export class CancellationTypeAutomaticComponent implements OnInit {
 
   public saveMovementOfCancellation(movementOfCancellation: MovementOfCancellation): Promise<MovementOfCancellation> {
     return new Promise<MovementOfCancellation>((resolve, reject) => {
-      this._movementOfCancellationService.saveMovementOfCancellation(movementOfCancellation).subscribe(
+      this._movementOfCancellationService.save([movementOfCancellation]).subscribe(
         async (result) => {
-          if (result.movementOfCancellation) {
-            resolve(result.movementOfCancellation);
+          if (result.result.length > 0) {
+            resolve(result.result[0]);
           } else reject(result);
         },
         (error) => reject(error)

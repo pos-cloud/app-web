@@ -37,6 +37,7 @@ import {
   Transport,
   UseOfCFDI,
 } from '@types';
+import { MovementOfCancellationComponent } from 'app/modules/transaction/components/movement-of-cancellation/movement-of-cancellation.component';
 import { ArticleStockService } from '../../core/services/article-stock.service';
 import { MovementOfArticleService } from '../../core/services/movement-of-article.service';
 import { PrinterService } from '../../core/services/printer.service';
@@ -56,7 +57,6 @@ import { ListCategoriesPosComponent } from '../category/list-categories-pos/list
 import { AddMovementOfArticleComponent } from '../movement-of-article/add-movement-of-article/add-movement-of-article.component';
 import { MovementOfArticle, MovementOfArticleStatus } from '../movement-of-article/movement-of-article';
 import { MovementOfCancellation } from '../movement-of-cancellation/movement-of-cancellation';
-import { MovementOfCancellationComponent } from '../movement-of-cancellation/movement-of-cancellation.component';
 import { AddMovementOfCashComponent } from '../movement-of-cash/add-movement-of-cash/add-movement-of-cash.component';
 import { Taxes } from '../tax/taxes';
 import { Transaction, TransactionState } from '../transaction/transaction';
@@ -156,6 +156,7 @@ export class AddSaleOrderComponent {
   private explicitNoPriceList = false;
 
   movementsOfCancellations: MovementOfCancellation[] = new Array();
+  private cancellationsChanged: boolean = false;
   email: EmailProps;
   m3: number = 0;
   weight: number = 0;
@@ -517,68 +518,6 @@ export class AddSaleOrderComponent {
         (error) => {
           this._toastService.showToast(error);
           reject(error);
-        }
-      );
-    });
-  }
-
-  saveMovementsOfCancellations(movementsOfCancellations: MovementOfCancellation[]): Promise<MovementOfCancellation[]> {
-    for (let mov of movementsOfCancellations) {
-      if (mov.transactionOrigin.discountAmount > 0 && this.database === 'borlaschic') {
-        this.discountApply =
-          (mov.transactionOrigin.totalPrice + mov.transactionOrigin.discountAmount) /
-          mov.transactionOrigin.discountAmount;
-      }
-
-      const validDatabases = ['insumosmaxs', 'arterama', 'globalstore', 'syp', 'polirrubrojb', 'laraherzig'];
-
-      if (mov.transactionOrigin.discountAmount > 0 && validDatabases.includes(this.database)) {
-        this.discountApply =
-          (mov.transactionOrigin.discountAmount /
-            (mov.transactionOrigin.totalPrice + mov.transactionOrigin.discountAmount)) *
-          100;
-      }
-    }
-    return new Promise<MovementOfCancellation[]>((resolve) => {
-      this.loading = true;
-
-      this._movementOfCancellationService.saveMovementsOfCancellations(movementsOfCancellations).subscribe(
-        async (result) => {
-          this.loading = false;
-          if (!result.movementsOfCancellations) {
-            if (result.message && result.message !== '') this.showMessage(result.message, 'info', true);
-            resolve(null);
-          } else {
-            resolve(result.movementsOfCancellations);
-          }
-        },
-        (error) => {
-          this.loading = false;
-          this.showMessage(error._body, 'danger', false);
-          resolve(null);
-        }
-      );
-    });
-  }
-
-  daleteMovementsOfCancellations(query: string): Promise<boolean> {
-    return new Promise((resolve) => {
-      this.loading = true;
-
-      this._movementOfCancellationService.deleteMovementsOfCancellations(query).subscribe(
-        async (result) => {
-          this.loading = false;
-          if (!result.movementsOfCancellations) {
-            if (result.message && result.message !== '') this.showMessage(result.message, 'info', true);
-            resolve(null);
-          } else {
-            resolve(result.movementsOfCancellations);
-          }
-        },
-        (error) => {
-          this.loading = false;
-          this.showMessage(error._body, 'danger', false);
-          resolve(null);
         }
       );
     });
@@ -1940,26 +1879,25 @@ export class AddSaleOrderComponent {
         });
         modalRef.componentInstance.transactionDestinationId = this.transaction._id;
         modalRef.componentInstance.selectionView = true;
-        modalRef.result.then(async (result) => {
-          if (result) {
-            this.movementsOfCancellations = result.movementsOfCancellations;
-          }
+        modalRef.componentInstance.movementsOfCancellations = this.movementsOfCancellations;
+        modalRef.result.then((result) => {
+          if (!result) return;
+          this.cancellationsChanged = true;
+          this.movementsOfCancellations = result.movementsOfCancellations ?? [];
+
           if (this.movementsOfCancellations && this.movementsOfCancellations.length > 0) {
             this.showButtonCancelation = false;
-            await this.daleteMovementsOfCancellations('{"transactionDestination":"' + this.transaction._id + '"}').then(
-              async (movementsOfCancellations) => {
-                if (movementsOfCancellations) {
-                  await this.saveMovementsOfCancellations(this.movementsOfCancellations).then(
-                    (movementsOfCancellations) => {
-                      if (movementsOfCancellations) {
-                        this.focusEvent.emit(true);
-                        this.getMovementsOfTransaction();
-                      }
-                    }
-                  );
-                }
+            const validDatabases = ['insumosmaxs', 'arterama', 'globalstore', 'syp', 'polirrubrojb', 'laraherzig'];
+            for (const mov of this.movementsOfCancellations) {
+              if (mov.transactionOrigin?.discountAmount > 0 && validDatabases.includes(this.database)) {
+                this.discountApply =
+                  (mov.transactionOrigin.discountAmount /
+                    (mov.transactionOrigin.totalPrice + mov.transactionOrigin.discountAmount)) *
+                  100;
               }
-            );
+            }
+            this.focusEvent.emit(true);
+            this.getMovementsOfTransaction();
           }
         });
         break;
@@ -2515,6 +2453,20 @@ export class AddSaleOrderComponent {
     });
   }
 
+  private async persistCancellations(): Promise<void> {
+    const destinationId = this.transaction?._id;
+    if (!destinationId) return;
+
+    const payload = (this.movementsOfCancellations ?? []).map((movement) => ({
+      transactionOrigin: { _id: movement.transactionOrigin?._id || movement.transactionOrigin },
+      transactionDestination: { _id: movement.transactionDestination?._id || destinationId },
+      type: movement.type ? { _id: movement.type._id || movement.type } : undefined,
+      balance: movement.balance,
+    }));
+    const saved = await this._movementOfCancellationService.updateByDestination(destinationId, payload).toPromise();
+    if (saved?.status && saved.status !== 200) throw saved;
+  }
+
   async finish() {
     try {
       this.loading = true;
@@ -2536,6 +2488,10 @@ export class AddSaleOrderComponent {
         if (!stockUpdated) {
           throw new Error('No se pudo actualizar el stock. La transacción no se cerró.');
         }
+      }
+
+      if (this.cancellationsChanged) {
+        await this.persistCancellations();
       }
 
       let result: ApiResponse = await this._transactionService.updateBalance(this.transaction).toPromise();

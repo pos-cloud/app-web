@@ -366,7 +366,7 @@ export class MovementOfCancellationComponent implements OnInit, AfterViewInit, O
                   for (const transaction of this.transactions) {
                     for (const mov of this.movementsOfCancellations) {
                       if (this.getEntityId(mov.transactionOrigin) === this.getEntityId(transaction)) {
-                        transaction.balanceSelected = this.roundNumber.transform(transaction.balance);
+                        transaction.balanceSelected = this.roundNumber.transform(mov.balance);
                       }
                     }
                   }
@@ -953,10 +953,6 @@ export class MovementOfCancellationComponent implements OnInit, AfterViewInit, O
         return;
       }
 
-      if (this.movementsOfCancellations.length > 0) {
-        await this.saveMovementsOfCancellations();
-      }
-
       this.loading = false;
       this.activeModal.close({
         movementsOfCancellations: this.movementsOfCancellations,
@@ -1430,12 +1426,12 @@ export class MovementOfCancellationComponent implements OnInit, AfterViewInit, O
   }
 
   public async saveMovementsOfCancellations(): Promise<void> {
-    if (!this.movementsOfCancellations?.length || !this.transactionDestination) {
+    if (!this.transactionDestination) {
       return;
     }
 
     const destinationId = this.getEntityId(this.transactionDestination);
-    const payload: any[] = this.movementsOfCancellations.map((movement) => ({
+    const payload: any[] = (this.movementsOfCancellations ?? []).map((movement) => ({
       transactionOrigin: { _id: this.getEntityId(movement.transactionOrigin) },
       transactionDestination: {
         _id: this.getEntityId(movement.transactionDestination) || destinationId,
@@ -1446,12 +1442,10 @@ export class MovementOfCancellationComponent implements OnInit, AfterViewInit, O
 
     const saved = await firstValueFrom(this._movementOfCancellationService.updateByDestination(destinationId, payload));
     const movements = saved?.result ?? saved?.movementsOfCancellations;
-    if ((saved?.status && saved.status !== 200) || !movements) {
+    if ((saved?.status && saved.status !== 200) || !Array.isArray(movements)) {
       this._toastService.showToast(saved);
       throw saved;
     }
-
-    this.movementsOfCancellations = movements;
   }
 
   public areValidMovements(): boolean {

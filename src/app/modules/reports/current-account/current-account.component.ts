@@ -10,6 +10,7 @@ import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { AuthService } from '@core/services/auth.service';
 import { CancellationTypeService } from '@core/services/cancellation-type.service';
+import { MovementOfCancellationService } from '@core/services/movement-of-cancellation.service';
 import { PrintService } from '@core/services/print.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { SendEmailComponent } from '@shared/components/send-email/send-email.component';
@@ -66,6 +67,7 @@ export class CurrentAccountComponent implements OnInit, OnDestroy {
     private _authService: AuthService,
     public _printService: PrintService,
     private _cancellationTypeService: CancellationTypeService,
+    private _movementOfCancellationService: MovementOfCancellationService,
     private _toastService: ToastService,
     private _title: Title
   ) {}
@@ -460,10 +462,20 @@ export class CurrentAccountComponent implements OnInit, OnDestroy {
     modalRef.componentInstance.selectionView = true;
     modalRef.componentInstance.movementsOfCancellations = [];
     modalRef.result.then(
-      (result) => {
-        if (result?.movementsOfCancellations?.length > 0 || result?.movementsOfCashes) {
-          this.refresh();
+      async (result) => {
+        if (!result) return;
+        const payload = (result.movementsOfCancellations ?? []).map((movement) => ({
+          transactionOrigin: { _id: movement.transactionOrigin?._id || movement.transactionOrigin },
+          transactionDestination: { _id: transaction._id },
+          type: movement.type ? { _id: movement.type._id || movement.type } : undefined,
+          balance: movement.balance,
+        }));
+        const saved = await this._movementOfCancellationService.updateByDestination(transaction._id, payload).toPromise();
+        if (saved?.status && saved.status !== 200) {
+          this._toastService.showToast(saved);
+          return;
         }
+        this.refresh();
       },
       () => {}
     );

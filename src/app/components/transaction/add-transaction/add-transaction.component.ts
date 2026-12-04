@@ -22,6 +22,7 @@ import { TransactionService } from '../../../core/services/transaction.service';
 //Pipes
 import { Account, ApiResponse, Company, CompanyType, Employee, TaxBase, TaxClassification } from '@types';
 import { SelectCompanyComponent } from 'app/modules/entities/company/select-company/select-company.component';
+import { MovementOfCancellationComponent } from 'app/modules/transaction/components/movement-of-cancellation/movement-of-cancellation.component';
 import { ToastService } from 'app/shared/components/toast/toast.service';
 import { Observable } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
@@ -33,7 +34,6 @@ import { UserService } from '../../../core/services/user.service';
 import { DateFormatPipe } from '../../../shared/pipes/date-format.pipe';
 import { RoundNumberPipe } from '../../../shared/pipes/round-number.pipe';
 import { TranslateMePipe } from '../../../shared/pipes/translate-me';
-import { MovementOfCancellationComponent } from '../../movement-of-cancellation/movement-of-cancellation.component';
 import { Config } from './../../../app.config';
 import { MovementOfCancellation } from './../../../components/movement-of-cancellation/movement-of-cancellation';
 import { MovementOfCash } from './../../../components/movement-of-cash/movement-of-cash';
@@ -92,6 +92,7 @@ export class AddTransactionComponent implements OnInit {
   public showButtonCancelation: boolean;
   public filtersTaxClassification: TaxClassification[] = [];
   public balanceTotal: number = -1; // SE ASIGNA -1 PARA VALIDAR SI SE NECESITA RECALCULAR EL SALDO, O SE EDITA MANUALMENTE.
+  private cancellationsChanged: boolean = false;
   public movementsOfCashes: MovementOfCash[];
 
   public formErrors = {
@@ -423,8 +424,9 @@ export class AddTransactionComponent implements OnInit {
           async (result) => {
             if (result) {
               this.movementsOfCashes = result.movementsOfCashes;
-              if (result.movementsOfCancellations && result.movementsOfCancellations.length > 0) {
-                this.movementsOfCancellations = result.movementsOfCancellations;
+              this.cancellationsChanged = true;
+              this.movementsOfCancellations = result.movementsOfCancellations ?? [];
+              if (this.movementsOfCancellations.length > 0) {
                 this.balanceTotal = 0;
                 for (let mov of this.movementsOfCancellations) {
                   let transOrigin: Transaction = await this.getTransaction(mov.transactionOrigin._id);
@@ -448,6 +450,10 @@ export class AddTransactionComponent implements OnInit {
                   this.transaction.totalPrice = this.balanceTotal;
                 }
                 this.transaction.balance = this.roundNumber.transform(this.transaction.totalPrice - this.balanceTotal);
+                this.setValuesForm();
+              } else {
+                this.balanceTotal = -1;
+                this.transaction.balance = this.roundNumber.transform(this.transaction.totalPrice || 0);
                 this.setValuesForm();
               }
             }
@@ -507,9 +513,8 @@ export class AddTransactionComponent implements OnInit {
 
   async finishTransaction() {
     try {
-      if (this.movementsOfCancellations && this.movementsOfCancellations.length > 0) {
-        await this.daleteMovementsOfCancellations('{"transactionDestination":"' + this.transaction._id + '"}');
-        await this.saveMovementsOfCancellations(this.movementsOfCancellations);
+      if (this.transaction.state === TransactionState.Closed && this.cancellationsChanged) {
+        await this.persistCancellations();
       }
       if (this.transaction.state === TransactionState.Closed && this.balanceTotal !== -1) {
         let result: ApiResponse = await this._transactionService.updateBalance(this.transaction).toPromise();
@@ -520,6 +525,8 @@ export class AddTransactionComponent implements OnInit {
       this.activeModal.close({
         transaction: this.transaction,
         movementsOfCashes: this.movementsOfCashes,
+        movementsOfCancellations: this.movementsOfCancellations,
+        cancellationsChanged: this.cancellationsChanged,
       });
     } catch (error) {
       this._toast.showToast(error);
@@ -746,38 +753,6 @@ export class AddTransactionComponent implements OnInit {
     });
   }
 
-  public saveMovementsOfCancellations(
-    movementsOfCancellations: MovementOfCancellation[]
-  ): Promise<MovementOfCancellation[]> {
-    return new Promise<MovementOfCancellation[]>((resolve, reject) => {
-      this._movementOfCancellationService.saveMovementsOfCancellations(movementsOfCancellations).subscribe(
-        async (result) => {
-          if (!result.movementsOfCancellations) {
-            if (result.message && result.message !== '') reject(result.message);
-          } else {
-            resolve(result.movementsOfCancellations);
-          }
-        },
-        (error) => reject(error)
-      );
-    });
-  }
-
-  public daleteMovementsOfCancellations(query: string): Promise<boolean> {
-    return new Promise((resolve, reject) => {
-      this._movementOfCancellationService.deleteMovementsOfCancellations(query).subscribe(
-        async (result) => {
-          if (!result.movementsOfCancellations) {
-            if (result.message && result.message !== '') reject(result.message);
-          } else {
-            resolve(result.movementsOfCancellations);
-          }
-        },
-        (error) => reject(error)
-      );
-    });
-  }
-
   public getAllAccounts(match: {}): Promise<Account[]> {
     return new Promise<Account[]>((resolve, reject) => {
       this._accountService
@@ -793,6 +768,20 @@ export class AddTransactionComponent implements OnInit {
           (error) => reject(error)
         );
     });
+  }
+
+  private async persistCancellations(): Promise<void> {
+    const destinationId = this.transaction?._id;
+    if (!destinationId) return;
+
+    const payload = (this.movementsOfCancellations ?? []).map((movement) => ({
+      transactionOrigin: { _id: movement.transactionOrigin?._id || movement.transactionOrigin },
+      transactionDestination: { _id: movement.transactionDestination?._id || destinationId },
+      type: movement.type ? { _id: movement.type._id || movement.type } : undefined,
+      balance: movement.balance,
+    }));
+    const saved = await this._movementOfCancellationService.updateByDestination(destinationId, payload).toPromise();
+    if (saved?.status && saved.status !== 200) throw saved;
   }
 
   public showMessage(message: string, type: string, dismissible: boolean): void {

@@ -112,6 +112,8 @@ export class PointOfSaleComponent implements OnInit {
   public identity: User;
   public user: User;
   public movementsOfCashes: MovementOfCash[];
+  public movementsOfCancellations: any[] = [];
+  private cancellationsChanged: boolean = false;
   private database: string;
 
   // CAMPOS TRAIDOS DE LA CUENTA CTE.
@@ -1299,6 +1301,10 @@ export class PointOfSaleComponent implements OnInit {
             if (result) {
               this.transaction = result.transaction;
               this.movementsOfCashes = result.movementsOfCashes;
+              if (result.cancellationsChanged) {
+                this.movementsOfCancellations = result.movementsOfCancellations ?? [];
+                this.cancellationsChanged = true;
+              }
               if (this.transaction) {
                 if (this.transaction.type && this.transaction.type.requestArticles) {
                   if (this.transaction.type.view === View.Formal) {
@@ -1901,6 +1907,11 @@ export class PointOfSaleComponent implements OnInit {
         }
       }
 
+      if (this.cancellationsChanged) {
+        await this.persistCancellations();
+        this.cancellationsChanged = false;
+      }
+
       let result: ApiResponse = await this._transactionService.updateBalance(this.transaction).toPromise();
       if (result.status !== 200) throw result;
       this.transaction.balance = result.result.balance;
@@ -1953,6 +1964,20 @@ export class PointOfSaleComponent implements OnInit {
     while (n.length < length) n = '0' + n;
 
     return n;
+  }
+
+  private async persistCancellations(): Promise<void> {
+    const destinationId = this.transaction?._id;
+    if (!destinationId) return;
+
+    const payload = (this.movementsOfCancellations ?? []).map((movement) => ({
+      transactionOrigin: { _id: movement.transactionOrigin?._id || movement.transactionOrigin },
+      transactionDestination: { _id: movement.transactionDestination?._id || destinationId },
+      type: movement.type ? { _id: movement.type._id || movement.type } : undefined,
+      balance: movement.balance,
+    }));
+    const saved = await this._movementOfCancellationService.updateByDestination(destinationId, payload).toPromise();
+    if (saved?.status && saved.status !== 200) throw saved;
   }
 
   public updateMovementOfCash(movementOfCash: MovementOfCash): Promise<MovementOfCash> {
