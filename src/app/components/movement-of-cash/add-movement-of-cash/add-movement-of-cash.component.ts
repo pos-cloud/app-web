@@ -1100,21 +1100,32 @@ export class AddMovementOfCashComponent implements OnInit {
     });
   }
 
-  getMovementsOfArticles(query?: string): Promise<MovementOfArticle[]> {
-    return new Promise<MovementOfArticle[]>((resolve, reject) => {
-      this._movementOfArticleService.getMovementsOfArticles(query).subscribe(
-        (result) => {
-          if (!result.movementsOfArticles) {
-            resolve(null);
-          } else {
-            resolve(result.movementsOfArticles);
+  getMovementsOfArticles(match: {}): Promise<MovementOfArticle[]> {
+    return new Promise<MovementOfArticle[]>((resolve) => {
+      this._movementOfArticleService
+        .getAll({
+          project: {
+            _id: 1,
+            salePrice: 1,
+            transaction: 1,
+            isGeneratedByPayment: 1,
+            operationType: 1,
+          },
+          match,
+          sort: {},
+          group: {},
+          limit: 0,
+          skip: 0,
+        })
+        .subscribe(
+          (result) => {
+            resolve(result?.status === 200 && Array.isArray(result.result) ? result.result : []);
+          },
+          (error) => {
+            this._toastService.showToast(error);
+            resolve([]);
           }
-        },
-        (error) => {
-          this._toastService.showToast(error);
-          resolve(null);
-        }
-      );
+        );
     });
   }
 
@@ -1134,18 +1145,22 @@ export class AddMovementOfCashComponent implements OnInit {
   /** Trae la suma de ajustes "Pago con ..." de la transacción */
   async loadPaymentAdjustmentsTotal(): Promise<void> {
     const movs =
-      (await this.getMovementsOfArticles(
-        `where="transaction":"${this.transaction._id}","isGeneratedByPayment":true`
-      )) || [];
+      (await this.getMovementsOfArticles({
+        transaction: { $oid: this.transaction._id },
+        isGeneratedByPayment: true,
+        operationType: { $ne: 'D' },
+      })) || [];
     this.paymentAdjustmentsTotal = this.roundNumber.transform(movs.reduce((acc, mov) => acc + (mov.salePrice || 0), 0));
   }
 
   /** Borra ajustes previos por forma de pago. Devuelve cuánto se descontó. */
   async clearPaymentAdjustments(): Promise<number> {
     const movs =
-      (await this.getMovementsOfArticles(
-        `where="transaction":"${this.transaction._id}","isGeneratedByPayment":true`
-      )) || [];
+      (await this.getMovementsOfArticles({
+        transaction: { $oid: this.transaction._id },
+        isGeneratedByPayment: true,
+        operationType: { $ne: 'D' },
+      })) || [];
     let removed = 0;
     for (const mov of movs) {
       removed += mov.salePrice || 0;

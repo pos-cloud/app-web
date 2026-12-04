@@ -655,18 +655,21 @@ export class AddSaleOrderComponent {
           if (!itemData.article.isWeigth || this.transaction.type.stockMovement == StockMovement.Inventory) {
             if (this.filterArticle && this.filterArticle !== '' && this.filterArticle.slice(0, 1) === '*') {
               if (this.lastMovementOfArticle) {
-                let query = `where="_id":"${this.lastMovementOfArticle._id}"`;
-
-                await this.getMovementsOfArticles(query).then((movementsOfArticles) => {
+                await this.getMovementsOfArticles({
+                  _id: { $oid: this.lastMovementOfArticle._id },
+                  operationType: { $ne: 'D' },
+                }).then((movementsOfArticles) => {
                   if (movementsOfArticles && movementsOfArticles.length > 0) {
                     movementOfArticle = movementsOfArticles[0];
                   }
                 });
               }
             } else if (this.transaction.type.stockMovement == StockMovement.Inventory) {
-              let query = `where="transaction":"${this.transactionId}","operationType":{"$ne":"D"},"article":"${itemData.article._id}"`;
-
-              await this.getMovementsOfArticles(query).then((movementsOfArticles) => {
+              await this.getMovementsOfArticles({
+                transaction: { $oid: this.transactionId },
+                operationType: { $ne: 'D' },
+                'article._id': { $oid: itemData.article._id },
+              }).then((movementsOfArticles) => {
                 if (movementsOfArticles && movementsOfArticles.length > 0) {
                   movementOfArticle = movementsOfArticles[0];
                 }
@@ -867,26 +870,81 @@ export class AddSaleOrderComponent {
     });
   }
 
-  getMovementsOfArticles(query?: string): Promise<MovementOfArticle[]> {
+  getMovementsOfArticles(match: {}): Promise<MovementOfArticle[]> {
     return new Promise<MovementOfArticle[]>((resolve) => {
       this.loading = true;
 
-      this._movementOfArticleService.getMovementsOfArticles(query).subscribe(
-        (result) => {
-          this.loading = false;
-          if (!result.movementsOfArticles) {
-            resolve(null);
-          } else {
-            resolve(result.movementsOfArticles);
+      this._movementOfArticleService
+        .getAll({
+          project: {
+            _id: 1,
+            operationType: 1,
+            transaction: 1,
+            amount: 1,
+            unitPrice: 1,
+            transactionDiscountAmount: 1,
+            discountAmount: 1,
+            basePrice: 1,
+            markupPrice: 1,
+            markupPercentage: 1,
+            costPrice: 1,
+            salePrice: 1,
+            roundingAmount: 1,
+            modifyStock: 1,
+            stockMovement: 1,
+            'article._id': 1,
+            'article.allowSale': 1,
+            'article.description': 1,
+            'article.code': 1,
+            'article.allowPurchase': 1,
+            'article.allowSaleWithoutStock': 1,
+            'article.basePrice': 1,
+            'article.costPrice': 1,
+            'article.salePrice': 1,
+            'article.currency._id': 1,
+            'article.taxes': 1,
+            'category._id': 1,
+            'make._id': 1,
+            'deposit._id': 1,
+            taxes: 1,
+          },
+          match,
+          sort: {},
+          group: {},
+          limit: 1,
+          skip: 0,
+        })
+        .subscribe(
+          (result) => {
+            this.loading = false;
+            const movements = result?.status === 200 && Array.isArray(result.result) ? result.result : [];
+            resolve(movements.map((movement) => this.withTaxesFromList(movement)));
+          },
+          (error) => {
+            this.loading = false;
+            this.showMessage(error._body, 'danger', false);
+            resolve([]);
           }
-        },
-        (error) => {
-          this.loading = false;
-          this.showMessage(error._body, 'danger', false);
-          resolve(null);
-        }
-      );
+        );
     });
+  }
+
+  /** El listado de la transacción trae taxes como array. El getAll con taxes.tax.* lo convierte en objeto y el update responde 400. */
+  private withTaxesFromList(movement: MovementOfArticle): MovementOfArticle {
+    const current = (this.movementsOfArticles || []).find((item) => String(item?._id) === String(movement?._id));
+    if (current && Array.isArray(current.taxes)) {
+      movement.taxes = current.taxes;
+    } else if (!Array.isArray(movement.taxes)) {
+      movement.taxes = [];
+    }
+    if (movement.article) {
+      if (current?.article && Array.isArray(current.article.taxes)) {
+        movement.article.taxes = current.article.taxes;
+      } else if (!Array.isArray(movement.article.taxes)) {
+        movement.article.taxes = [];
+      }
+    }
+    return movement;
   }
 
   saveMovementOfArticle(movementOfArticle: MovementOfArticle): Promise<MovementOfArticle> {
@@ -1483,6 +1541,9 @@ export class AddSaleOrderComponent {
       // LIMPIAR UN POCO LA RELACIÓN
       movementOfArticle.transaction = new Transaction();
       movementOfArticle.transaction._id = this.transaction._id;
+      if (!Array.isArray(movementOfArticle.taxes)) {
+        delete movementOfArticle.taxes;
+      }
       // FIN DE LIMPIADO
 
       this._movementOfArticleService.update(movementOfArticle).subscribe(

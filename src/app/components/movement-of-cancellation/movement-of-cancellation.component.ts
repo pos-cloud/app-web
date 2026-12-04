@@ -1102,13 +1102,53 @@ export class MovementOfCancellationComponent implements OnInit {
     return new Promise<MovementOfArticle[]>(async (resolve, reject) => {
       try {
         let movements: MovementOfArticle[] = new Array();
-        let query = 'where="transaction":"' + transaction._id + '"';
-        await this._movementOfArticleService
-          .getMovementsOfArticles(query)
-          .toPromise()
-          .then(async (result) => {
-            if (result.movementsOfArticles) {
-              for (let mov of result.movementsOfArticles) {
+        const result = await this._movementOfArticleService
+          .getAll({
+            project: {
+              transaction: 1,
+              operationType: 1,
+              movementParent: 1,
+              code: 1,
+              codeSAT: 1,
+              description: 1,
+              observation: 1,
+              'make._id': 1,
+              'category._id': 1,
+              amount: 1,
+              barcode: 1,
+              notes: 1,
+              printed: 1,
+              printIn: 1,
+              'article._id': 1,
+              'article.basePrice': 1,
+              'article.costPrice': 1,
+              'article.salePrice': 1,
+              'article.currency._id': 1,
+              'article.currency.quotation': 1,
+              'article.taxes': 1,
+              measure: 1,
+              quantityMeasure: 1,
+              basePrice: 1,
+              costPrice: 1,
+              salePrice: 1,
+              unitPrice: 1,
+              markupPercentage: 1,
+              markupPrice: 1,
+              roundingAmount: 1,
+              taxes: 1,
+            },
+            match: {
+              transaction: { $oid: transaction._id },
+              operationType: { $ne: 'D' },
+            },
+          })
+          .toPromise();
+        if (result?.status && result.status !== 200) {
+          reject(result);
+          return;
+        }
+        const movementsOfArticles = Array.isArray(result?.result) ? result.result : [];
+        for (let mov of movementsOfArticles) {
                 let movementOfArticle = new MovementOfArticle();
 
                 movementOfArticle.movementParent = mov.movementParent;
@@ -1198,8 +1238,6 @@ export class MovementOfCancellationComponent implements OnInit {
                 }
                 movements.push(movementOfArticle);
               }
-            } else reject(result);
-          });
         resolve(movements);
       } catch (error) {
         reject(error);

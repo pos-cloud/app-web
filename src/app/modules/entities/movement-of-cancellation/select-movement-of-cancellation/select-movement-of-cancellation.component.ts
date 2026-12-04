@@ -1225,104 +1225,104 @@ export class SelectMovementOfCancellationComponent implements OnInit, AfterViewI
     return new Promise<MovementOfArticle[]>(async (resolve, reject) => {
       try {
         let movements: MovementOfArticle[] = new Array();
-        let query = 'where="transaction":"' + transaction._id + '"';
-        await this._movementOfArticleService
-          .getMovementsOfArticles(query)
-          .toPromise()
-          .then(async (result) => {
-            if (result.movementsOfArticles) {
-              for (let mov of result.movementsOfArticles) {
-                let movementOfArticle = new MovementOfArticle();
+        const result = await this._movementOfArticleService
+          .getMovementsOfArticlesByTransaction(transaction._id)
+          .toPromise();
+        if (result?.status && result.status !== 200) {
+          reject(result);
+          return;
+        }
+        const movementsOfArticles = Array.isArray(result?.result) ? result.result : [];
+        for (let mov of movementsOfArticles) {
+          let movementOfArticle = new MovementOfArticle();
 
-                movementOfArticle.movementParent = mov.movementParent;
-                movementOfArticle.code = mov.code;
-                movementOfArticle.codeSAT = mov.codeSAT;
-                movementOfArticle.description = mov.description;
-                movementOfArticle.observation = mov.observation;
-                if (mov.make && mov.make._id && mov.make._id !== '') {
-                  movementOfArticle.make = mov.make._id;
-                } else {
-                  movementOfArticle.make = mov.make;
+          movementOfArticle.movementParent = mov.movementParent;
+          movementOfArticle.code = mov.code;
+          movementOfArticle.codeSAT = mov.codeSAT;
+          movementOfArticle.description = mov.description;
+          movementOfArticle.observation = mov.observation;
+          if (mov.make && mov.make._id && mov.make._id !== '') {
+            movementOfArticle.make = mov.make._id;
+          } else {
+            movementOfArticle.make = mov.make;
+          }
+          if (mov.category && mov.category._id && mov.category._id !== '') {
+            movementOfArticle.category = mov.category._id;
+          } else {
+            movementOfArticle.category = mov.category;
+          }
+          movementOfArticle.amount = mov.amount;
+          movementOfArticle.quantityForStock = 0;
+          movementOfArticle.barcode = mov.barcode;
+          movementOfArticle.notes = mov.notes;
+          movementOfArticle.printed = mov.printed;
+          movementOfArticle.printIn = mov.printIn;
+          movementOfArticle.article = mov.article;
+          movementOfArticle.transaction = new Transaction();
+          movementOfArticle.transaction._id = this.transactionDestination._id;
+          movementOfArticle.modifyStock = this.transactionDestination.type.modifyStock;
+          movementOfArticle.stockMovement = this.transactionDestination.type.stockMovement;
+          movementOfArticle.op = Date.now() + Math.floor(Math.random() * 100000);
+
+          movementOfArticle.measure = mov.measure;
+          movementOfArticle.quantityMeasure = mov.quantityMeasure;
+
+          movementOfArticle.basePrice = mov.basePrice;
+
+          if (this.transactionDestination.type.requestTaxes && !transaction.type.requestTaxes) {
+            movementOfArticle.costPrice = mov.costPrice;
+            movementOfArticle.salePrice = mov.salePrice;
+            let taxes: Taxes[] = new Array();
+            if (
+              movementOfArticle.article &&
+              movementOfArticle.article.taxes &&
+              movementOfArticle.article.taxes.length > 0
+            ) {
+              for (let taxAux of movementOfArticle.article.taxes) {
+                let tax: Taxes = new Taxes();
+                tax.percentage = this.roundNumber.transform(taxAux.percentage);
+                tax.tax = taxAux.tax;
+                if (tax.tax.taxBase == TaxBase.Neto) {
+                  tax.taxBase = this.roundNumber.transform(movementOfArticle.salePrice);
                 }
-                if (mov.category && mov.category._id && mov.category._id !== '') {
-                  movementOfArticle.category = mov.category._id;
+                if (tax.percentage === 0) {
+                  tax.taxAmount = this.roundNumber.transform(tax.taxAmount * movementOfArticle.amount);
                 } else {
-                  movementOfArticle.category = mov.category;
+                  tax.taxAmount = this.roundNumber.transform((tax.taxBase * tax.percentage) / 100);
                 }
-                movementOfArticle.amount = mov.amount;
-                movementOfArticle.quantityForStock = 0;
-                movementOfArticle.barcode = mov.barcode;
-                movementOfArticle.notes = mov.notes;
-                movementOfArticle.printed = mov.printed;
-                movementOfArticle.printIn = mov.printIn;
-                movementOfArticle.article = mov.article;
-                movementOfArticle.transaction = new Transaction();
-                movementOfArticle.transaction._id = this.transactionDestination._id;
-                movementOfArticle.modifyStock = this.transactionDestination.type.modifyStock;
-                movementOfArticle.stockMovement = this.transactionDestination.type.stockMovement;
-                movementOfArticle.op = Date.now() + Math.floor(Math.random() * 100000);
-
-                movementOfArticle.measure = mov.measure;
-                movementOfArticle.quantityMeasure = mov.quantityMeasure;
-
-                movementOfArticle.basePrice = mov.basePrice;
-
-                if (this.transactionDestination.type.requestTaxes && !transaction.type.requestTaxes) {
-                  movementOfArticle.costPrice = mov.costPrice;
-                  movementOfArticle.salePrice = mov.salePrice;
-                  let taxes: Taxes[] = new Array();
-                  if (
-                    movementOfArticle.article &&
-                    movementOfArticle.article.taxes &&
-                    movementOfArticle.article.taxes.length > 0
-                  ) {
-                    for (let taxAux of movementOfArticle.article.taxes) {
-                      let tax: Taxes = new Taxes();
-                      tax.percentage = this.roundNumber.transform(taxAux.percentage);
-                      tax.tax = taxAux.tax;
-                      if (tax.tax.taxBase == TaxBase.Neto) {
-                        tax.taxBase = this.roundNumber.transform(movementOfArticle.salePrice);
-                      }
-                      if (tax.percentage === 0) {
-                        tax.taxAmount = this.roundNumber.transform(tax.taxAmount * movementOfArticle.amount);
-                      } else {
-                        tax.taxAmount = this.roundNumber.transform((tax.taxBase * tax.percentage) / 100);
-                      }
-                      movementOfArticle.salePrice += tax.taxAmount;
-                      taxes.push(tax);
-                    }
-                  }
-                  movementOfArticle.taxes = taxes;
-
-                  movementOfArticle.unitPrice = movementOfArticle.salePrice / movementOfArticle.amount;
-                  movementOfArticle.markupPrice = this.roundNumber.transform(
-                    movementOfArticle.salePrice - movementOfArticle.costPrice
-                  );
-                  movementOfArticle.markupPercentage = this.roundNumber.transform(
-                    (movementOfArticle.markupPrice / movementOfArticle.costPrice) * 100,
-                    3
-                  );
-                  movementOfArticle.roundingAmount = mov.roundingAmount;
-                } else {
-                  if (this.transactionDestination.type.requestTaxes && transaction.type.requestTaxes) {
-                    movementOfArticle.taxes = mov.taxes;
-                  }
-                  movementOfArticle.costPrice = mov.costPrice;
-                  movementOfArticle.unitPrice = mov.unitPrice;
-                  movementOfArticle.markupPercentage = mov.markupPercentage;
-                  movementOfArticle.markupPrice = mov.markupPrice;
-                  movementOfArticle.salePrice = mov.salePrice;
-                  movementOfArticle.roundingAmount = mov.roundingAmount;
-                }
-                if (this.transactionDestination.type.transactionMovement === TransactionMovement.Sale) {
-                  movementOfArticle = this.recalculateSalePrice(movementOfArticle);
-                } else {
-                  movementOfArticle = this.recalculateCostPrice(movementOfArticle);
-                }
-                movements.push(movementOfArticle);
+                movementOfArticle.salePrice += tax.taxAmount;
+                taxes.push(tax);
               }
-            } else reject(result);
-          });
+            }
+            movementOfArticle.taxes = taxes;
+
+            movementOfArticle.unitPrice = movementOfArticle.salePrice / movementOfArticle.amount;
+            movementOfArticle.markupPrice = this.roundNumber.transform(
+              movementOfArticle.salePrice - movementOfArticle.costPrice
+            );
+            movementOfArticle.markupPercentage = this.roundNumber.transform(
+              (movementOfArticle.markupPrice / movementOfArticle.costPrice) * 100,
+              3
+            );
+            movementOfArticle.roundingAmount = mov.roundingAmount;
+          } else {
+            if (this.transactionDestination.type.requestTaxes && transaction.type.requestTaxes) {
+              movementOfArticle.taxes = mov.taxes;
+            }
+            movementOfArticle.costPrice = mov.costPrice;
+            movementOfArticle.unitPrice = mov.unitPrice;
+            movementOfArticle.markupPercentage = mov.markupPercentage;
+            movementOfArticle.markupPrice = mov.markupPrice;
+            movementOfArticle.salePrice = mov.salePrice;
+            movementOfArticle.roundingAmount = mov.roundingAmount;
+          }
+          if (this.transactionDestination.type.transactionMovement === TransactionMovement.Sale) {
+            movementOfArticle = this.recalculateSalePrice(movementOfArticle);
+          } else {
+            movementOfArticle = this.recalculateCostPrice(movementOfArticle);
+          }
+          movements.push(movementOfArticle);
+        }
         resolve(movements);
       } catch (error) {
         reject(error);

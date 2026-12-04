@@ -81,8 +81,7 @@ export class CancellationTypeAutomaticComponent implements OnInit {
           this.hideMessage();
           this.transaction = result.transaction;
           this.transaction.totalPrice = this.roundNumber.transform(this.transaction.totalPrice);
-          let query = 'where="transaction":"' + this.transaction._id + '"';
-          this.movementsOfArticles = await this.getMovementsOfArticles(query);
+          this.movementsOfArticles = await this.getMovementsOfArticles();
           this.movementsOfCashes = await this.getMovementsOfCashes(this.transaction._id);
           this.getCancellationTypes();
         }
@@ -95,24 +94,66 @@ export class CancellationTypeAutomaticComponent implements OnInit {
     );
   }
 
-  public getMovementsOfArticles(query: string): Promise<MovementOfArticle[]> {
-    return new Promise<MovementOfArticle[]>((resolve, reject) => {
+  public getMovementsOfArticles(): Promise<MovementOfArticle[]> {
+    return new Promise<MovementOfArticle[]>((resolve) => {
       this.loading = true;
 
-      this._movementOfArticleService.getMovementsOfArticles(query).subscribe(
-        (result) => {
-          this.loading = false;
-          if (!result.movementsOfArticles) {
-            resolve(null);
-          } else {
-            resolve(result.movementsOfArticles);
+      this._movementOfArticleService
+        .getAll({
+          project: {
+            transaction: 1,
+            operationType: 1,
+            code: 1,
+            codeSAT: 1,
+            description: 1,
+            observation: 1,
+            basePrice: 1,
+            costPrice: 1,
+            unitPrice: 1,
+            markupPercentage: 1,
+            markupPrice: 1,
+            discountRate: 1,
+            discountAmount: 1,
+            transactionDiscountAmount: 1,
+            salePrice: 1,
+            roundingAmount: 1,
+            amount: 1,
+            notes: 1,
+            printIn: 1,
+            printed: 1,
+            status: 1,
+            barcode: 1,
+            measure: 1,
+            quantityMeasure: 1,
+            modifyStock: 1,
+            stockMovement: 1,
+            movementParent: 1,
+            isOptional: 1,
+            'make._id': 1,
+            'category._id': 1,
+            'article._id': 1,
+            'article.basePrice': 1,
+            'article.costPrice': 1,
+            'article.currency._id': 1,
+            'article.taxes': 1,
+            taxes: 1,
+          },
+          match: {
+            transaction: { $oid: this.transaction._id },
+            operationType: { $ne: 'D' },
+          },
+        })
+        .subscribe(
+          (result) => {
+            this.loading = false;
+            resolve(result?.status === 200 && Array.isArray(result.result) ? result.result : []);
+          },
+          (error) => {
+            this.loading = false;
+            this.showMessage(error._body, 'danger', false);
+            resolve([]);
           }
-        },
-        (error) => {
-          this.loading = false;
-          resolve(null);
-        }
-      );
+        );
     });
   }
 

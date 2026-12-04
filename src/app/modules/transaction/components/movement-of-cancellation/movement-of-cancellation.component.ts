@@ -1111,12 +1111,7 @@ export class MovementOfCancellationComponent implements OnInit, AfterViewInit, O
 
   async getMovementOfArticles(transaction: Transaction): Promise<MovementOfArticle[]> {
     const result: ApiResponse = await firstValueFrom(
-      this._movementOfArticleService.getAll({
-        match: {
-          transaction: { $oid: transaction._id },
-          operationType: { $ne: 'D' },
-        },
-      })
+      this._movementOfArticleService.getMovementsOfArticlesByTransaction(transaction._id)
     );
 
     if (result?.status && result.status !== 200) {
