@@ -470,7 +470,9 @@ export class CurrentAccountComponent implements OnInit, OnDestroy {
           type: movement.type ? { _id: movement.type._id || movement.type } : undefined,
           balance: movement.balance,
         }));
-        const saved = await this._movementOfCancellationService.updateByDestination(transaction._id, payload).toPromise();
+        const saved = await this._movementOfCancellationService
+          .updateByDestination(transaction._id, payload)
+          .toPromise();
         if (saved?.status && saved.status !== 200) {
           this._toastService.showToast(saved);
           return;
