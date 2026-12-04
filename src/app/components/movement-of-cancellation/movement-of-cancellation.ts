@@ -1,6 +1,6 @@
+import { CancellationType, User } from '@types';
 import * as moment from 'moment';
 import 'moment/locale/es';
-import { CancellationType, User } from '@types';
 import { Transaction } from '../transaction/transaction';
 
 export class MovementOfCancellation {
