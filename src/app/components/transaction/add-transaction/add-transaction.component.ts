@@ -762,7 +762,6 @@ export class AddTransactionComponent implements OnInit {
     });
   }
 
-
   public showMessage(message: string, type: string, dismissible: boolean): void {
     this.alertMessage = message;
     this.alertConfig.type = type;
