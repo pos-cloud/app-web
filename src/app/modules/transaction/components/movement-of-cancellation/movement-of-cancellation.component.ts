@@ -953,6 +953,9 @@ export class MovementOfCancellationComponent implements OnInit, AfterViewInit, O
         return;
       }
 
+      // Se guarda acá, junto con los artículos copiados: el back descuenta el saldo y cambia el estado del origen.
+      await this.saveMovementsOfCancellations();
+
       this.loading = false;
       this.activeModal.close({
         movementsOfCancellations: this.movementsOfCancellations,
@@ -1421,12 +1424,12 @@ export class MovementOfCancellationComponent implements OnInit, AfterViewInit, O
   }
 
   public async saveMovementsOfCancellations(): Promise<void> {
-    if (!this.transactionDestination) {
+    if (!this.movementsOfCancellations?.length || !this.transactionDestination) {
       return;
     }
 
     const destinationId = this.getEntityId(this.transactionDestination);
-    const payload: any[] = (this.movementsOfCancellations ?? []).map((movement) => ({
+    const payload: any[] = this.movementsOfCancellations.map((movement) => ({
       transactionOrigin: { _id: this.getEntityId(movement.transactionOrigin) },
       transactionDestination: {
         _id: this.getEntityId(movement.transactionDestination) || destinationId,

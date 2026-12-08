@@ -92,7 +92,6 @@ export class AddTransactionComponent implements OnInit {
   public showButtonCancelation: boolean;
   public filtersTaxClassification: TaxClassification[] = [];
   public balanceTotal: number = -1; // SE ASIGNA -1 PARA VALIDAR SI SE NECESITA RECALCULAR EL SALDO, O SE EDITA MANUALMENTE.
-  private cancellationsChanged: boolean = false;
   public movementsOfCashes: MovementOfCash[];
 
   public formErrors = {
@@ -419,13 +418,15 @@ export class AddTransactionComponent implements OnInit {
           modalRef.componentInstance.totalPrice = this.transactionForm.value.totalPrice;
         }
         modalRef.componentInstance.selectionView = true;
-        modalRef.componentInstance.movementsOfCancellations = this.movementsOfCancellations;
+        // El modal arranca vacío y guarda solo lo nuevo al aceptar; acá se acumula para calcular el total.
         modalRef.result.then(
           async (result) => {
             if (result) {
               this.movementsOfCashes = result.movementsOfCashes;
-              this.cancellationsChanged = true;
-              this.movementsOfCancellations = result.movementsOfCancellations ?? [];
+              this.movementsOfCancellations = [
+                ...(this.movementsOfCancellations ?? []),
+                ...(result.movementsOfCancellations ?? []),
+              ];
               if (this.movementsOfCancellations.length > 0) {
                 this.balanceTotal = 0;
                 for (let mov of this.movementsOfCancellations) {
@@ -450,10 +451,6 @@ export class AddTransactionComponent implements OnInit {
                   this.transaction.totalPrice = this.balanceTotal;
                 }
                 this.transaction.balance = this.roundNumber.transform(this.transaction.totalPrice - this.balanceTotal);
-                this.setValuesForm();
-              } else {
-                this.balanceTotal = -1;
-                this.transaction.balance = this.roundNumber.transform(this.transaction.totalPrice || 0);
                 this.setValuesForm();
               }
             }
@@ -513,9 +510,6 @@ export class AddTransactionComponent implements OnInit {
 
   async finishTransaction() {
     try {
-      if (this.transaction.state === TransactionState.Closed && this.cancellationsChanged) {
-        await this.persistCancellations();
-      }
       if (this.transaction.state === TransactionState.Closed && this.balanceTotal !== -1) {
         let result: ApiResponse = await this._transactionService.updateBalance(this.transaction).toPromise();
         if (result.status !== 200) throw result;
@@ -525,8 +519,6 @@ export class AddTransactionComponent implements OnInit {
       this.activeModal.close({
         transaction: this.transaction,
         movementsOfCashes: this.movementsOfCashes,
-        movementsOfCancellations: this.movementsOfCancellations,
-        cancellationsChanged: this.cancellationsChanged,
       });
     } catch (error) {
       this._toast.showToast(error);
@@ -770,19 +762,6 @@ export class AddTransactionComponent implements OnInit {
     });
   }
 
-  private async persistCancellations(): Promise<void> {
-    const destinationId = this.transaction?._id;
-    if (!destinationId) return;
-
-    const payload = (this.movementsOfCancellations ?? []).map((movement) => ({
-      transactionOrigin: { _id: movement.transactionOrigin?._id || movement.transactionOrigin },
-      transactionDestination: { _id: movement.transactionDestination?._id || destinationId },
-      type: movement.type ? { _id: movement.type._id || movement.type } : undefined,
-      balance: movement.balance,
-    }));
-    const saved = await this._movementOfCancellationService.updateByDestination(destinationId, payload).toPromise();
-    if (saved?.status && saved.status !== 200) throw saved;
-  }
 
   public showMessage(message: string, type: string, dismissible: boolean): void {
     this.alertMessage = message;

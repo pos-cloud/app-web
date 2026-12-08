@@ -22,23 +22,6 @@ export class MovementOfCancellationService extends ModelService {
     );
   }
 
-  public deleteMovementsOfCancellationByDestination(transactionDestination: string): Observable<any> {
-    const URL = `${environment.apiv2}/movements-of-cancellations/by-destination/${encodeURIComponent(transactionDestination)}`;
-
-    return this._http
-      .delete(URL, {
-        headers: new HttpHeaders().set('Content-Type', 'application/json').set('Authorization', this._authService.getToken()),
-      })
-      .pipe(
-        map((res) => {
-          return res;
-        }),
-        catchError((err) => {
-          return of(err);
-        })
-      );
-  }
-
   public updateByDestination(transactionDestination: string, movements: any[]): Observable<any> {
     const URL = `${environment.apiv2}/movements-of-cancellations/by-destination`;
 

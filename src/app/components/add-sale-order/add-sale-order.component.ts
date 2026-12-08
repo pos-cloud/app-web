@@ -156,7 +156,6 @@ export class AddSaleOrderComponent {
   private explicitNoPriceList = false;
 
   movementsOfCancellations: MovementOfCancellation[] = new Array();
-  private cancellationsChanged: boolean = false;
   email: EmailProps;
   m3: number = 0;
   weight: number = 0;
@@ -1940,10 +1939,9 @@ export class AddSaleOrderComponent {
         });
         modalRef.componentInstance.transactionDestinationId = this.transaction._id;
         modalRef.componentInstance.selectionView = true;
-        modalRef.componentInstance.movementsOfCancellations = this.movementsOfCancellations;
+        // El modal guarda la cancelación al aceptar; acá solo se reflejan las nuevas.
         modalRef.result.then((result) => {
           if (!result) return;
-          this.cancellationsChanged = true;
           this.movementsOfCancellations = result.movementsOfCancellations ?? [];
 
           if (this.movementsOfCancellations && this.movementsOfCancellations.length > 0) {
@@ -2514,20 +2512,6 @@ export class AddSaleOrderComponent {
     });
   }
 
-  private async persistCancellations(): Promise<void> {
-    const destinationId = this.transaction?._id;
-    if (!destinationId) return;
-
-    const payload = (this.movementsOfCancellations ?? []).map((movement) => ({
-      transactionOrigin: { _id: movement.transactionOrigin?._id || movement.transactionOrigin },
-      transactionDestination: { _id: movement.transactionDestination?._id || destinationId },
-      type: movement.type ? { _id: movement.type._id || movement.type } : undefined,
-      balance: movement.balance,
-    }));
-    const saved = await this._movementOfCancellationService.updateByDestination(destinationId, payload).toPromise();
-    if (saved?.status && saved.status !== 200) throw saved;
-  }
-
   async finish() {
     try {
       this.loading = true;
@@ -2549,10 +2533,6 @@ export class AddSaleOrderComponent {
         if (!stockUpdated) {
           throw new Error('No se pudo actualizar el stock. La transacción no se cerró.');
         }
-      }
-
-      if (this.cancellationsChanged) {
-        await this.persistCancellations();
       }
 
       let result: ApiResponse = await this._transactionService.updateBalance(this.transaction).toPromise();
