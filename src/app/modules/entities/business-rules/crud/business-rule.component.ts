@@ -15,7 +15,7 @@ import { TypeaheadDropdownComponent } from '@shared/components/typehead-dropdown
 import { ApiResponse, Article, BusinessRule } from '@types';
 import { ToastService } from 'app/shared/components/toast/toast.service';
 import { PipesModule } from 'app/shared/pipes/pipes.module';
-import { combineLatest, Subject } from 'rxjs';
+import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ArticleService } from '../../../../core/services/article.service';
 import { BusinessRuleService } from '../../../../core/services/business-rule.service';
@@ -42,7 +42,6 @@ export class BusinessRuleComponent implements OnInit {
   public businessRuleForm: UntypedFormGroup;
   public formSubmitted = false;
   private destroy$ = new Subject<void>();
-  public articles: Article[] = [];
   public days: { name: string; _id: string }[] = [
     { name: 'Lunes', _id: 'Monday' },
     { name: 'Martes', _id: 'Tuesday' },
@@ -133,29 +132,11 @@ export class BusinessRuleComponent implements OnInit {
       this.businessRuleForm.disable();
     }
 
-    this.loading = true;
-
-    combineLatest({
-      articles: this._articleService.find({ query: { operationType: { $ne: 'D' } } }),
-    })
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: ({ articles }) => {
-          this.articles = articles ?? [];
-
-          if (this.businessRuleId) {
-            this.getBusinessRule(this.businessRuleId);
-          } else {
-            this.setValueForm();
-          }
-        },
-        error: (error) => {
-          this._toastService.showToast(error);
-        },
-        complete: () => {
-          this.loading = false;
-        },
-      });
+    if (this.businessRuleId) {
+      this.getBusinessRule(this.businessRuleId);
+    } else {
+      this.setValueForm();
+    }
   }
 
   ngAfterViewInit() {
@@ -168,8 +149,25 @@ export class BusinessRuleComponent implements OnInit {
     this.focusEvent.complete();
   }
 
+  private resolveArticle(article: any): Article | null {
+    if (article == null || article === '') {
+      return null;
+    }
+
+    if (typeof article === 'object' && article._id) {
+      return article;
+    }
+
+    const id = String(article);
+    if (!id) {
+      return null;
+    }
+
+    return { _id: id, description: `(ID: ${id.substring(0, 8)}…)` } as Article;
+  }
+
   public setValueForm(): void {
-    const articleDiscount = this.articles?.find((item) => item._id === this.businessRule?.articleDiscount?.toString());
+    const articleDiscount = this.resolveArticle(this.businessRule?.articleDiscount);
 
     const formatDate = (date: string | Date) => {
       if (!date) return '';
@@ -203,7 +201,7 @@ export class BusinessRuleComponent implements OnInit {
 
       // Agregar cada article al FormArray
       this.businessRule.articles.forEach((articleItem) => {
-        const article = this.articles?.find((item) => item._id === articleItem.article?.toString());
+        const article = this.resolveArticle(articleItem.article);
         this.articlesArray.push(
           this._fb.group({
             article: [article ?? null, [Validators.required]],
@@ -216,31 +214,18 @@ export class BusinessRuleComponent implements OnInit {
     // Cargar articleGroup (objeto único)
     const ag = this.businessRule?.articleGroup;
     if (ag) {
-      const normId = (x: any) => (x == null ? '' : typeof x === 'object' && x?.toString ? x.toString() : String(x));
-      const findArticle = (a: any) => {
-        const id = typeof a === 'object' && a != null && a._id != null ? (a._id?.toString?.() ?? a._id) : a;
-        const idStr = normId(id);
-        if (!idStr) return null;
-        const found = this.articles?.find((item) => normId(item._id) === idStr);
-        if (found) return found;
-        // API puede devolver objeto poblado
-        if (typeof a === 'object' && a != null && a._id && a.description) return a;
-        // Solo vino el ID (string): crear stub para mostrar y conservar el id al guardar
-        return { _id: idStr, description: `(ID: ${idStr.substring(0, 8)}…)` };
-      };
       if (Array.isArray(ag.articles) && ag.articles.length > 0) {
         while (this.articleGroupArticlesArray.length > 0) {
           this.articleGroupArticlesArray.removeAt(0);
         }
         ag.articles.forEach((a: any) => {
-          this.articleGroupArticlesArray.push(this._fb.control(findArticle(a)));
+          this.articleGroupArticlesArray.push(this._fb.control(this.resolveArticle(a)));
         });
       }
       if (ag.quantity != null) {
         this.articleGroupForm.patchValue({ quantity: ag.quantity });
       }
-      // Re-aplicar valores en el siguiente tick para que el typeahead pinte el texto (evita que quede vacío hasta tocar el input)
-      const articleValues = ag.articles.map((a: any) => findArticle(a));
+      const articleValues = (ag.articles || []).map((a: any) => this.resolveArticle(a));
       setTimeout(() => {
         articleValues.forEach((val, i) => {
           if (this.articleGroupArticlesArray.at(i)) {
@@ -260,11 +245,11 @@ export class BusinessRuleComponent implements OnInit {
     this.loading = true;
 
     this._businessRuleService
-      .getById(id)
+      .getBusinessRuleObjById(id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (result: ApiResponse) => {
-          this.businessRule = result.result;
+          this.businessRule = result.result?.[0];
           if (result.status == 200) this.setValueForm();
         },
         error: (error) => {

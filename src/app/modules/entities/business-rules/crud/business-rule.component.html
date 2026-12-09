@@ -234,9 +234,10 @@
             <label for="articleDiscount" class="control-label">{{ 'articleDiscount' | translate | capitalize }}:</label>
             <app-typeahead-dropdown
               [control]="businessRuleForm.get('articleDiscount')"
-              [data]="articles"
+              [service]="_articleService"
               [keyField]="'_id'"
               [displayField]="'description'"
+              [limit]="10"
             ></app-typeahead-dropdown>
             <div
               class="invalid-feedback"
@@ -276,9 +277,10 @@
                       <div class="typeahead-wrapper">
                         <app-typeahead-dropdown
                           [control]="article.get('article')"
-                          [data]="articles"
+                          [service]="_articleService"
                           [keyField]="'_id'"
                           [displayField]="'description'"
+                          [limit]="10"
                         ></app-typeahead-dropdown>
                       </div>
                     </td>
@@ -355,9 +357,10 @@
                       <div class="typeahead-wrapper">
                         <app-typeahead-dropdown
                           [control]="articleGroupArticlesArray.at(aIdx)"
-                          [data]="articles"
+                          [service]="_articleService"
                           [keyField]="'_id'"
                           [displayField]="'description'"
+                          [limit]="10"
                           [showInvalidOnlyAfterSubmit]="true"
                           [formSubmitted]="formSubmitted"
                         ></app-typeahead-dropdown>
