@@ -41,6 +41,7 @@ export class BusinessRuleComponent implements OnInit {
   public focusEvent = new EventEmitter<boolean>();
   public businessRuleForm: UntypedFormGroup;
   public formSubmitted = false;
+  public articleMatch = { operationType: { $ne: 'D' }, containsVariants: { $ne: true } };
   private destroy$ = new Subject<void>();
   public days: { name: string; _id: string }[] = [
     { name: 'Lunes', _id: 'Monday' },
