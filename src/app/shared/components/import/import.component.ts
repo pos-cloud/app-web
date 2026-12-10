@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnInit } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { normalizeApiResponse } from '@core/http';
+import { ArticleService } from '@core/services/article.service';
 import { BranchService } from '@core/services/branch.service';
 import { DepositService } from '@core/services/deposit.service';
 import { NgbActiveModal, NgbAlertConfig } from '@ng-bootstrap/ng-bootstrap';
@@ -14,6 +15,7 @@ import { PipesModule } from 'app/shared/pipes/pipes.module';
 import { TranslateMePipe } from 'app/shared/pipes/translate-me';
 import { NgMultiSelectDropDownModule } from 'ng-multiselect-dropdown';
 import { ToastService } from '../toast/toast.service';
+import { ARTICLE_IMPORT_EXCEL_PROJECT, downloadArticlesImportExcel } from './article-import-excel';
 import { ImportService } from './import.service';
 
 @Component({
@@ -22,6 +24,43 @@ import { ImportService } from './import.service';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, FormsModule, TranslateModule, PipesModule, NgMultiSelectDropDownModule],
   providers: [NgbAlertConfig, TranslateMePipe, ImportService],
+  styles: [
+    `
+      .import-file-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .import-file-row .form-control {
+        flex: 1;
+        min-width: 0;
+        height: auto;
+      }
+
+      .import-downloads {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 0 0 auto;
+      }
+
+      .import-downloads .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        white-space: nowrap;
+      }
+
+      .import-downloads .btn .fa {
+        position: static;
+        width: auto;
+        margin: 0;
+        line-height: 1;
+      }
+    `,
+  ],
 })
 export class ImportComponent implements OnInit {
   @Input() model: string;
@@ -52,6 +91,7 @@ export class ImportComponent implements OnInit {
   selectedIncludeIva: boolean = false;
   public importForm: UntypedFormGroup;
   public loading: boolean = false;
+  public excelLoading: boolean = false;
   public focusEvent = new EventEmitter<boolean>();
 
   dropdownSettings = {
@@ -76,7 +116,8 @@ export class ImportComponent implements OnInit {
     private _toastService: ToastService,
     private _branchService: BranchService,
     private _depositService: DepositService,
-    private _priceListService: PriceListService
+    private _priceListService: PriceListService,
+    private _articleService: ArticleService
   ) {}
 
   ngOnInit(): void {
@@ -294,6 +335,44 @@ export class ImportComponent implements OnInit {
         });
       }
     }
+  }
+
+  public downloadArticlesExcel(): void {
+    if (this.model !== 'articles' || this.excelLoading) {
+      return;
+    }
+
+    this.excelLoading = true;
+    this._articleService
+      .getAll({
+        project: ARTICLE_IMPORT_EXCEL_PROJECT,
+        match: { operationType: { $ne: 'D' } },
+        sort: { code: 1 },
+        group: {},
+        limit: 0,
+        skip: 0,
+      })
+      .subscribe({
+        next: (result) => {
+          this.excelLoading = false;
+          const articles = Array.isArray(result?.result) ? result.result : [];
+          if (result?.status !== 200) {
+            this._toastService.showToast(
+              result?.status ? result : { message: 'No se pudieron obtener los artículos.' }
+            );
+            return;
+          }
+          if (!articles.length) {
+            this._toastService.showToast({ message: 'No hay artículos para descargar.' });
+            return;
+          }
+          downloadArticlesImportExcel(articles);
+        },
+        error: () => {
+          this.excelLoading = false;
+          this._toastService.showToast({ message: 'No se pudo generar el Excel de artículos.' });
+        },
+      });
   }
 
   public downloadModel() {

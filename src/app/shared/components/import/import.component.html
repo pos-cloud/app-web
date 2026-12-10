@@ -5,9 +5,6 @@
   </button>
 </div>
 <section class="container-fluid">
-  <button type="button" *ngIf="model !== 'purchase'" class="btn btn-secondary pull-right" (click)="downloadModel()">
-    Descargar Modelo
-  </button>
   <div class="row container-filter" *ngIf="model === 'articles-stock'">
     <div class="col-md-3">
       <label for="branch" class="control-label">
@@ -101,11 +98,23 @@
   </div>
 
   <form [formGroup]="importForm" (ngSubmit)="import()" autocomplete="off" class="d-inline">
-    <div class="modal-body" class="d-inline">
-      <div class="row">
-        <div class="form-group col-md-12">
-          <label for="file" class="control-label">Archivo:</label>
-          <input type="file" class="form-control" formControlName="file" id="fileInput" accept=".xls,.xlsx" />
+    <div class="modal-body">
+      <label for="file" class="control-label">Archivo:</label>
+      <div class="import-file-row">
+        <input type="file" class="form-control" formControlName="file" id="fileInput" accept=".xls,.xlsx" />
+        <div class="import-downloads" *ngIf="model !== 'purchase'">
+          <button type="button" class="btn btn-secondary" (click)="downloadModel()">Descargar Modelo</button>
+          <button
+            type="button"
+            *ngIf="model === 'articles'"
+            class="btn btn-secondary"
+            (click)="downloadArticlesExcel()"
+            [disabled]="excelLoading"
+          >
+            <i class="fa" [ngClass]="{ 'fa-file-excel-o': !excelLoading, 'fa-spinner fa-spin': excelLoading }"></i>
+            <span *ngIf="!excelLoading">Descargar Excel</span>
+            <span *ngIf="excelLoading">Espere por favor</span>
+          </button>
         </div>
       </div>
     </div>
