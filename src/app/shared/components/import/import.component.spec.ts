@@ -46,7 +46,7 @@ describe('ImportComponent descarga de artículos', () => {
           template: `
             <div *ngIf="model !== 'purchase'">
               <button type="button" (click)="downloadModel()">Descargar Modelo</button>
-              <button type="button" *ngIf="model === 'articles'" (click)="downloadArticlesExcel()">Descargar Excel</button>
+              <button type="button" *ngIf="model === 'articles'" (click)="downloadArticlesExcel()">Descargar Modelo con datos</button>
             </div>
           `,
           providers: [
@@ -73,10 +73,10 @@ describe('ImportComponent descarga de artículos', () => {
     );
   }
 
-  it('muestra Descargar Excel debajo de Descargar Modelo solo al importar artículos', async () => {
+  it('muestra Descargar Modelo con datos debajo de Descargar Modelo solo al importar artículos', async () => {
     const { fixture } = await createComponent();
 
-    expect(labels(fixture)).toEqual(['Descargar Modelo', 'Descargar Excel']);
+    expect(labels(fixture)).toEqual(['Descargar Modelo', 'Descargar Modelo con datos']);
 
     fixture.componentInstance.model = 'company';
     fixture.detectChanges();
