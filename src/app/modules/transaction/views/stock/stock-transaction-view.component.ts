@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -317,23 +318,80 @@ export class StockTransactionViewComponent implements OnInit, OnDestroy {
     }
 
     const previous = movement.amount;
+    const articleId = this.resolveObjectId(movement.article);
+    if (!articleId) {
+      // Renglón huérfano (artículo borrado o `{ taxes: [] }` sin _id): el PUT fallaría, no lo mandamos.
+      this.quantityDrafts[movement._id] = this.formatQuantity(Number(previous) || 0);
+      this.toastService.showToast(
+        null,
+        'danger',
+        '',
+        'Este renglón no tiene un artículo válido; no se puede editar la cantidad.'
+      );
+      return;
+    }
+
     movement.amount = quantity;
-    const payload = { ...movement, amount: quantity } as unknown as Parameters<MovementOfArticleService['update']>[0];
+    const payload = this.buildQuantityPayload(movement, articleId, quantity);
     this.movementOfArticleService.update(payload).subscribe({
       next: (response) => {
         const saved = response?.status === 200 && response?.result;
         if (!saved) {
-          movement.amount = previous;
-          this.quantityDrafts[movement._id] = this.formatQuantity(Number(previous) || 0);
-          this.toastService.showToast(null, 'danger', '', response?.message || 'No se pudo actualizar la cantidad.');
+          this.revertQuantity(movement, previous, this.backendMessage(response, 'No se pudo actualizar la cantidad.'));
         }
       },
-      error: () => {
-        movement.amount = previous;
-        this.quantityDrafts[movement._id] = this.formatQuantity(Number(previous) || 0);
-        this.toastService.showToast(null, 'danger', '', 'No se pudo actualizar la cantidad.');
+      error: (error) => {
+        this.revertQuantity(movement, previous, this.backendMessage(error, 'No se pudo actualizar la cantidad.'));
       },
     });
+  }
+
+  private revertQuantity(movement: MovementOfArticle, previous: number, message: string): void {
+    movement.amount = previous;
+    this.quantityDrafts[movement._id] = this.formatQuantity(Number(previous) || 0);
+    this.toastService.showToast(null, 'danger', '', message);
+  }
+
+  /** Payload mínimo para cambiar la cantidad: ids como string, sin objetos anidados del GET. */
+  private buildQuantityPayload(
+    movement: MovementOfArticle,
+    articleId: string,
+    quantity: number
+  ): Parameters<MovementOfArticleService['update']>[0] {
+    const payload: Record<string, unknown> = {
+      _id: movement._id,
+      amount: quantity,
+      article: articleId,
+    };
+    const transactionId = this.resolveObjectId(movement.transaction) || this.transactionId;
+    if (transactionId) {
+      payload.transaction = transactionId;
+    }
+    const depositId = this.resolveObjectId(movement.deposit);
+    if (depositId) {
+      payload.deposit = depositId;
+    }
+    return payload as unknown as Parameters<MovementOfArticleService['update']>[0];
+  }
+
+  /** Devuelve el id (24 hex) si `ref` es un string o un objeto con `_id`; si no, null. */
+  private resolveObjectId(ref: unknown): string | null {
+    const id = typeof ref === 'string' ? ref : (ref as { _id?: unknown } | null | undefined)?._id;
+    return typeof id === 'string' && /^[a-fA-F0-9]{24}$/.test(id) ? id : null;
+  }
+
+  /** El servicio devuelve el HttpErrorResponse por `next`; el mensaje del backend viene en `error.message`. */
+  private backendMessage(response: any, fallback: string): string {
+    const body = response?.error;
+    const fromBody = typeof body === 'string' ? body : body?.message;
+    if (fromBody) {
+      return fromBody;
+    }
+    // `HttpErrorResponse.message` es un texto técnico de Angular, no sirve para mostrar.
+    if (response instanceof HttpErrorResponse) {
+      return fallback;
+    }
+    return response?.message || fallback;
   }
 
   public deleteLine(movement: MovementOfArticle): void {
