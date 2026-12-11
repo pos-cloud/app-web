@@ -1,4 +1,4 @@
-import { Activity, Article } from '@types';
+import { Activity, Article, Make } from '@types';
 
 export interface BusinessRule extends Activity {
   _id: string;
@@ -12,6 +12,7 @@ export interface BusinessRule extends Activity {
   discountValue: number;
   articleDiscount: Article;
   articles: BusinessRuleArticle[];
+  makes?: BusinessRuleMake[];
   /** Grupo de artículos: la promo aplica si se cumple la cantidad con cualquiera de estos artículos. Para varios grupos, crear varias reglas. */
   articleGroup?: BusinessRuleArticleGroup;
   days: Day[];
@@ -40,5 +41,10 @@ export enum Day {
 
 export interface BusinessRuleArticle {
   article: Article;
+  quantity: number;
+}
+
+export interface BusinessRuleMake {
+  make: Make;
   quantity: number;
 }

@@ -381,6 +381,64 @@
           </div>
         </div>
 
+        <hr />
+        <div class="row">
+          <label class="form-group col-md-12">
+            <b>{{ 'make' | translate | capitalize }}</b>
+          </label>
+        </div>
+        <div class="row">
+          <div class="col-md-12">
+            <div class="table-responsive">
+              <table class="table table-bordered table-hover">
+                <thead class="thead-light">
+                  <tr>
+                    <th style="width: 70%">{{ 'make' | translate | capitalize }}</th>
+                    <th style="width: 20%">{{ 'quantity' | translate | capitalize }}</th>
+                    <th *ngIf="operation !== 'view' && operation !== 'delete'" style="width: 10%">
+                      <button type="button" class="btn btn-success btn-sm" (click)="addMake()">
+                        <i class="fa fa-plus"></i>
+                      </button>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody formArrayName="makes">
+                  <tr *ngFor="let make of makesArray.controls; let i = index" [formGroupName]="i">
+                    <td>
+                      <div class="typeahead-wrapper">
+                        <app-typeahead-dropdown
+                          [control]="make.get('make')"
+                          [service]="_makeService"
+                          [keyField]="'_id'"
+                          [displayField]="'description'"
+                          [match]="makeMatch"
+                          [limit]="10"
+                        ></app-typeahead-dropdown>
+                      </div>
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        class="form-control form-control-sm"
+                        formControlName="quantity"
+                        [readonly]="operation === 'view' || operation === 'delete'"
+                        [ngClass]="{
+                          'is-invalid': make.get('quantity')?.invalid && make.get('quantity')?.touched,
+                        }"
+                      />
+                    </td>
+                    <td *ngIf="operation !== 'view' && operation !== 'delete'">
+                      <button type="button" class="btn btn-danger btn-sm" (click)="removeMake(i)">
+                        <i class="fa fa-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
         <style>
           .group-quantity-input {
             width: 5rem;

@@ -12,13 +12,14 @@ import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 import { ProgressbarModule } from '@shared/components/progressbar/progressbar.module';
 import { TypeaheadDropdownComponent } from '@shared/components/typehead-dropdown/typeahead-dropdown.component';
-import { ApiResponse, Article, BusinessRule } from '@types';
+import { ApiResponse, Article, BusinessRule, Make } from '@types';
 import { ToastService } from 'app/shared/components/toast/toast.service';
 import { PipesModule } from 'app/shared/pipes/pipes.module';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ArticleService } from '../../../../core/services/article.service';
 import { BusinessRuleService } from '../../../../core/services/business-rule.service';
+import { MakeService } from '../../../../core/services/make.service';
 
 @Component({
   selector: 'app-business-rule',
@@ -42,6 +43,7 @@ export class BusinessRuleComponent implements OnInit {
   public businessRuleForm: UntypedFormGroup;
   public formSubmitted = false;
   public articleMatch = { operationType: { $ne: 'D' }, containsVariants: { $ne: true } };
+  public makeMatch = { operationType: { $ne: 'D' } };
   private destroy$ = new Subject<void>();
   public days: { name: string; _id: string }[] = [
     { name: 'Lunes', _id: 'Monday' },
@@ -56,6 +58,7 @@ export class BusinessRuleComponent implements OnInit {
   constructor(
     public _businessRuleService: BusinessRuleService,
     public _articleService: ArticleService,
+    public _makeService: MakeService,
     public _fb: UntypedFormBuilder,
     public activeModal: NgbActiveModal,
     public _router: Router,
@@ -75,6 +78,7 @@ export class BusinessRuleComponent implements OnInit {
       articleDiscount: ['', [Validators.required]],
       days: ['', []],
       articles: this._fb.array([]),
+      makes: this._fb.array([]),
       articleGroup: this._fb.group({
         articles: this._fb.array([]),
         quantity: [0],
@@ -86,6 +90,10 @@ export class BusinessRuleComponent implements OnInit {
   // Getter para acceder fácilmente al FormArray de articles
   get articlesArray(): UntypedFormArray {
     return this.businessRuleForm.get('articles') as UntypedFormArray;
+  }
+
+  get makesArray(): UntypedFormArray {
+    return this.businessRuleForm.get('makes') as UntypedFormArray;
   }
 
   get articleGroupForm(): UntypedFormGroup {
@@ -112,6 +120,21 @@ export class BusinessRuleComponent implements OnInit {
   // Método para eliminar un article
   public removeArticle(index: number): void {
     this.articlesArray.removeAt(index);
+  }
+
+  private createMakeFormGroup(): UntypedFormGroup {
+    return this._fb.group({
+      make: ['', [Validators.required]],
+      quantity: ['', [Validators.required, Validators.min(1)]],
+    });
+  }
+
+  public addMake(): void {
+    this.makesArray.push(this.createMakeFormGroup());
+  }
+
+  public removeMake(index: number): void {
+    this.makesArray.removeAt(index);
   }
 
   public addArticleToGroup(): void {
@@ -167,6 +190,23 @@ export class BusinessRuleComponent implements OnInit {
     return { _id: id, description: `(ID: ${id.substring(0, 8)}…)` } as Article;
   }
 
+  private resolveMake(make: any): Make | null {
+    if (make == null || make === '') {
+      return null;
+    }
+
+    if (typeof make === 'object' && make._id) {
+      return make;
+    }
+
+    const id = String(make);
+    if (!id) {
+      return null;
+    }
+
+    return { _id: id, description: `(ID: ${id.substring(0, 8)}…)` } as Make;
+  }
+
   public setValueForm(): void {
     const articleDiscount = this.resolveArticle(this.businessRule?.articleDiscount);
 
@@ -207,6 +247,22 @@ export class BusinessRuleComponent implements OnInit {
           this._fb.group({
             article: [article ?? null, [Validators.required]],
             quantity: [articleItem.quantity ?? 1, [Validators.required, Validators.min(1)]],
+          })
+        );
+      });
+    }
+
+    if (this.businessRule?.makes && this.businessRule.makes.length > 0) {
+      while (this.makesArray.length !== 0) {
+        this.makesArray.removeAt(0);
+      }
+
+      this.businessRule.makes.forEach((makeItem) => {
+        const make = this.resolveMake(makeItem.make);
+        this.makesArray.push(
+          this._fb.group({
+            make: [make ?? null, [Validators.required]],
+            quantity: [makeItem.quantity ?? 1, [Validators.required, Validators.min(1)]],
           })
         );
       });
