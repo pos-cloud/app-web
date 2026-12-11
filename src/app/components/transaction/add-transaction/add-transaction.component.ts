@@ -190,9 +190,7 @@ export class AddTransactionComponent implements OnInit {
           this.transactionMovement = this.transaction.type.transactionMovement.toString();
           this.transaction.totalPrice = this.roundNumber.transform(this.transaction.totalPrice);
           this.transaction.balance = this.roundNumber.transform(this.transaction.balance);
-          if (this.transaction.company) {
-            this.companyName = this.transaction.company.name;
-          }
+          this.applyCompanyName();
           this.setValuesForm();
           if (this.transaction.type.requestEmployee) {
             this.getEmployees({
@@ -235,6 +233,20 @@ export class AddTransactionComponent implements OnInit {
     this.focusEvent.emit(true);
   }
 
+  private applyCompanyName(): void {
+    const company = this.transaction?.company;
+    const name = typeof company?.name === 'string' ? company.name.trim() : '';
+    const hasCompany = !!(company && (company._id || name));
+
+    if (!hasCompany) {
+      this.transaction.company = null;
+      this.companyName = 'Consumidor Final';
+      return;
+    }
+
+    this.companyName = name || 'Consumidor Final';
+  }
+
   public setValuesForm(): void {
     if (!this.transaction.origin) this.transaction.origin = 0;
     if (!this.transaction.letter) this.transaction.letter = '';
@@ -256,9 +268,7 @@ export class AddTransactionComponent implements OnInit {
       }
     }
 
-    if (this.transaction.company) {
-      this.companyName = this.transaction.company.name;
-    }
+    this.applyCompanyName();
 
     this.transactionForm.setValue({
       company: this.companyName,
@@ -470,9 +480,9 @@ export class AddTransactionComponent implements OnInit {
         }
         modalRef.result.then(
           async (result) => {
-            if (result.company) {
+            if (result.company && (result.company._id || result.company.name)) {
               this.transaction.company = result.company;
-              this.companyName = this.transaction.company.name;
+              this.applyCompanyName();
               this.transaction = await this.updateTransaction();
               this.setValuesForm();
             }
