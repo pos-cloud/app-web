@@ -173,7 +173,7 @@ export class ListStructureComponent {
     },
     {
       name: 'increasePrice',
-      visible: false,
+      visible: true,
       disabled: false,
       filter: true,
       datatype: 'currency',
@@ -183,7 +183,7 @@ export class ListStructureComponent {
     },
     {
       name: 'optional',
-      visible: false,
+      visible: true,
       disabled: false,
       filter: true,
       datatype: 'boolean',
