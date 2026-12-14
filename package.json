@@ -16,8 +16,7 @@
     "lint:imports": "eslint \"src/**/*.ts\" \"setup-jest.ts\" --max-warnings=0",
     "sanity": "npm run format:check && npm run lint:imports",
     "sanity:fix": "eslint \"src/**/*.ts\" \"setup-jest.ts\" --fix && npm run format",
-    "tienda-nube": "cd services/tienda-nube && npm run start:dev",
-    "api-v1": "cd services/api-v1 && npm run start"
+    "tienda-nube": "cd services/tienda-nube && npm run start:dev"
   },
   "private": true,
   "dependencies": {

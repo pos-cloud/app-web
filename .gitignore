@@ -15,8 +15,6 @@ settings.json
 /src/assets/tinymce
 
 ## services
-# apiv1
-/services/api-v1/node_modules
 # tienda nube
 /services/tienda-nube/node_modules
 /services/tienda-nube/dist

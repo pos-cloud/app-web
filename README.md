@@ -20,7 +20,6 @@
 
 #### Sandbox
 
-- api: https://d-api-v1.poscloud.ar
 - apiv2: https://d-api-v2.poscloud.ar
 - apiPrint: https://d-api-print.poscloud.ar
 - apiStorage: https://d-api-storage.poscloud.ar
