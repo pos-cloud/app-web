@@ -17,7 +17,7 @@ El trabajo de esta sesión es POS Cloud. Repos habilitados:
 
 No leas ni modifiques otras carpetas de `/Users/francoandroetto/Projects`.
 
-El humano aprueba en GitHub. Abrí la pull request en el repo que cambiaste y detente. No hagas merge ni pushees a `main`.
+No abras rama nueva ni pushees. Dejá los cambios en stage, parado en `dev`. No hagas merge. En `e2e` y `docs` seguí la regla de entrega de ese repo.
 
 Delegá en los subagentes de `.cursor/agents/` de este repo. Si el rol no está definido acá, el cambio pertenece a otro repo.
 

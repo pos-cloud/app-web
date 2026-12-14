@@ -1,7 +1,6 @@
 import { Account, Activity, Currency, VATCondition } from '@types';
 
 export interface Config extends Activity {
-  numberCompany: string;
   license: string;
   licenseType: string;
   expirationLicenseDate: string;
