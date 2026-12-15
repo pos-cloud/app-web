@@ -6,8 +6,7 @@ import { NgbActiveModal, NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 import { ToastService } from '@shared/components/toast/toast.service';
 import { PipesModule } from '@shared/pipes/pipes.module';
-import { ApiResponse, Transaction } from '@types';
-import { CancellationType } from '@types';
+import { ApiResponse, CancellationType, Transaction } from '@types';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 @Component({
@@ -19,7 +18,13 @@ import { takeUntil } from 'rxjs/operators';
 export class CancelledTransactionsComponent implements OnInit, OnDestroy {
   @Input() cancellationTypes: CancellationType[];
   @Input() transaction: Transaction;
-  public canceledTransactions;
+  public canceledTransactions = {
+    typeId: null,
+    code: 0,
+    origin: 0,
+    letter: '',
+    number: 0,
+  };
   public loading;
   private destroy$ = new Subject<void>();
 
@@ -36,7 +41,7 @@ export class CancelledTransactionsComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     if (this.transaction?.canceledTransactions) {
-      const canceled = this.transaction?.canceledTransactions;
+      const canceled = this.transaction.canceledTransactions;
       this.canceledTransactions = {
         typeId: canceled?.typeId?._id ?? null,
         code: canceled?.code ?? 0,
@@ -48,7 +53,7 @@ export class CancelledTransactionsComponent implements OnInit, OnDestroy {
   }
 
   checkInformationCancellation() {
-    if (this.canceledTransactions && this.canceledTransactions.typeId) {
+    if (this.canceledTransactions.typeId) {
       this.loading = true;
 
       let data = {
