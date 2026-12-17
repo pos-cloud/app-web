@@ -143,6 +143,8 @@ export class AddSaleOrderComponent {
   isCancellationAutomatic: boolean = false;
   private destroy$ = new Subject<void>();
   private printChain: Promise<void> = Promise.resolve();
+  private totalSyncGeneration = 0;
+  private totalSyncChain: Promise<void> = Promise.resolve();
 
   priceList: PriceList;
   newPriceList: any;
@@ -644,11 +646,10 @@ export class AddSaleOrderComponent {
       }
 
       if (itemData && itemData.article && itemData.article._id) {
-        if (
-          !itemData.article.containsVariants &&
-          !itemData.article.allowMeasure &&
-          !(await this.getStructure(itemData.article._id))
-        ) {
+        const hasOptionalStructure = itemData.article.containsStructure
+          ? await this.getStructure(itemData.article._id)
+          : false;
+        if (!itemData.article.containsVariants && !itemData.article.allowMeasure && !hasOptionalStructure) {
           let movementOfArticle: MovementOfArticle;
 
           if (!itemData.article.isWeigth || this.transaction.type.stockMovement == StockMovement.Inventory) {
@@ -689,9 +690,15 @@ export class AddSaleOrderComponent {
             movementOfArticle.read = 0;
             if (child && child.length === 0) {
               if (await this.isValidMovementOfArticle(movementOfArticle)) {
-                await this.saveMovementOfArticle(movementOfArticle).then((movementOfArticle) => {
-                  if (movementOfArticle) {
-                    this.getMovementsOfTransaction();
+                const sentLine = movementOfArticle;
+                await this.saveMovementOfArticle(sentLine).then((saved) => {
+                  if (saved) {
+                    const refreshReason = this.scanRefreshReason();
+                    if (!refreshReason) {
+                      this.appendScannedMovement(sentLine, saved);
+                    } else {
+                      this.getMovementsOfTransaction();
+                    }
                   }
                 });
               }
@@ -972,6 +979,171 @@ export class AddSaleOrderComponent {
         }
       );
     });
+  }
+
+  /** Venta simple, sin descuento ni cambio de lista: el precio de la línea ya viene calculado. */
+  private scanRefreshReason(): string | null {
+    if (this.transaction?.type?.transactionMovement !== TransactionMovement.Sale) return 'not-sale';
+    if (this.discountApply > 0) return 'discount-apply';
+    if (this.newPriceList || this.priceList || this.explicitNoPriceList) return 'price-list';
+    if ((this.transaction?.discountPercent || 0) !== 0) return 'discount-percent';
+    const companyDiscount = this.transaction?.type?.allowCompanyDiscount
+      ? (Number(this.transaction.company?.discount) || 0) + (Number(this.transaction.company?.group?.discount) || 0)
+      : 0;
+    if (companyDiscount > 0) return 'company-discount';
+    return null;
+  }
+
+  private appendScannedMovement(sent: MovementOfArticle, saved: MovementOfArticle): void {
+    const line = Object.assign(new MovementOfArticle(), sent);
+    line._id = saved?._id || sent._id;
+    line.article = sent.article;
+    line.make = sent.make;
+    line.category = sent.category;
+    line.description = sent.description;
+    line.code = sent.code;
+    if (typeof saved?.salePrice === 'number') line.salePrice = saved.salePrice;
+    if (typeof saved?.basePrice === 'number') line.basePrice = saved.basePrice;
+    if (typeof saved?.costPrice === 'number') line.costPrice = saved.costPrice;
+    if (Array.isArray(sent.taxes)) line.taxes = sent.taxes;
+
+    this.movementsOfArticles = [...(this.movementsOfArticles || []), line];
+    this.areMovementsOfArticlesEmpty = false;
+    this.lastMovementOfArticle = line;
+    this.updateQuantity();
+    this.recomputeTicketTotalsFromLines();
+    this.scheduleTotalSync();
+    setTimeout(() => this.scrollMovementsToEnd());
+  }
+
+  private scrollMovementsToEnd(): void {
+    const element = this.containerMovementsOfArticles?.nativeElement;
+    if (!element) return;
+    element.scrollTop = element.scrollHeight;
+  }
+
+  /** Misma suma que updatePrices / updateTaxes, sobre las líneas que ya están en memoria. */
+  private recomputeTicketTotalsFromLines(): void {
+    const lines = this.movementsOfArticles || [];
+    const pricedLines = lines.filter((line) => !line.movementParent || (line.movementParent && line.isOptional));
+
+    let totalPriceAux = 0;
+    let discountAmountAux = 0;
+    for (const line of pricedLines) {
+      totalPriceAux += this.roundNumber.transform(line.salePrice);
+      discountAmountAux += this.roundNumber.transform(
+        (line.transactionDiscountAmount || 0) * (line.amount || 0),
+        6
+      );
+    }
+
+    if (!this.transaction.type?.requestTaxes) {
+      this.transaction.totalPrice = this.roundNumber.transform(totalPriceAux);
+      this.transaction.discountAmount = this.roundNumber.transform(discountAmountAux, 6);
+      this.transaction.exempt = this.transaction.totalPrice;
+      return;
+    }
+
+    const lineTaxIds = new Set<string>();
+    for (const line of lines) {
+      for (const tax of line.taxes || []) {
+        const taxId = tax?.tax?._id?.toString();
+        if (taxId) lineTaxIds.add(taxId);
+      }
+    }
+    const manualTaxes = (this.transaction.taxes || []).filter((tax) => {
+      const taxId = tax?.tax?._id?.toString();
+      if (!taxId || lineTaxIds.has(taxId)) return false;
+      return tax.tax.classification !== TaxClassification.Tax;
+    });
+    const transactionTaxes: Taxes[] = [];
+    this.transaction.exempt = 0;
+    this.transaction.basePrice = 0;
+    this.totalTaxesAmount = 0;
+    this.totalTaxesBase = 0;
+    totalPriceAux = 0;
+
+    for (const line of lines) {
+      if (line.taxes && line.taxes.length !== 0) {
+        let taxBaseTotal = 0;
+        let taxAmountTotal = 0;
+        for (const taxesAux of line.taxes) {
+          const taxBase = this.roundNumber.transform(taxesAux.taxBase, 4);
+          const taxAmount = this.roundNumber.transform(taxesAux.taxAmount, 4);
+          const taxId = taxesAux.tax?._id?.toString();
+          const existing = transactionTaxes.find((tax) => tax.tax?._id?.toString() === taxId);
+          if (existing) {
+            existing.taxAmount += taxAmount;
+            existing.taxBase += taxBase;
+          } else {
+            const bucket = new Taxes();
+            bucket.percentage = this.roundNumber.transform(taxesAux.percentage);
+            bucket.tax = taxesAux.tax;
+            bucket.taxBase = taxBase;
+            bucket.taxAmount = taxAmount;
+            transactionTaxes.push(bucket);
+          }
+          this.transaction.basePrice += this.roundNumber.transform(taxBase);
+          taxBaseTotal += this.roundNumber.transform(taxBase);
+          taxAmountTotal += this.roundNumber.transform(taxAmount);
+        }
+        if (taxBaseTotal === 0) {
+          this.transaction.exempt += this.roundNumber.transform(line.salePrice - taxAmountTotal);
+        }
+      } else {
+        this.transaction.exempt += this.roundNumber.transform(line.salePrice);
+      }
+      totalPriceAux += this.roundNumber.transform(line.salePrice);
+    }
+
+    this.transaction.basePrice = this.roundNumber.transform(this.transaction.basePrice);
+    for (const taxes of transactionTaxes) {
+      taxes.taxBase = this.roundNumber.transform(taxes.taxBase);
+      taxes.taxAmount = this.roundNumber.transform(taxes.taxAmount);
+      this.totalTaxesAmount += taxes.taxAmount;
+      this.totalTaxesBase += taxes.taxBase;
+    }
+
+    this.transaction.taxes = transactionTaxes;
+    for (const oldTax of manualTaxes) {
+      this.transaction.taxes.push(oldTax);
+      this.totalTaxesAmount += this.roundNumber.transform(oldTax.taxAmount);
+      totalPriceAux += oldTax.taxAmount;
+    }
+
+    this.totalTaxesAmount = this.roundNumber.transform(this.totalTaxesAmount);
+    this.totalTaxesBase = this.roundNumber.transform(this.totalTaxesBase);
+    this.transaction.exempt = this.roundNumber.transform(this.transaction.exempt);
+    this.transaction.totalPrice = this.roundNumber.transform(totalPriceAux);
+    this.transaction.discountAmount = this.roundNumber.transform(discountAmountAux, 6);
+  }
+
+  private scheduleTotalSync(): void {
+    const generation = ++this.totalSyncGeneration;
+    this.totalSyncChain = this.totalSyncChain.catch(() => undefined).then(() => this.runTotalSync(generation));
+  }
+
+  private async runTotalSync(generation: number): Promise<void> {
+    if (generation !== this.totalSyncGeneration) return;
+
+    try {
+      const saved = await this.updateTransaction();
+      if (generation !== this.totalSyncGeneration || !saved) return;
+      if (saved.number) this.transaction.number = saved.number;
+      if (saved.orderNumber) this.transaction.orderNumber = saved.orderNumber;
+      if (saved.quotation) this.lastQuotation = saved.quotation;
+    } catch {
+      return;
+    }
+  }
+
+  private async flushTotalSync(): Promise<void> {
+    let pending = this.totalSyncChain;
+    await pending;
+    while (pending !== this.totalSyncChain) {
+      pending = this.totalSyncChain;
+      await pending;
+    }
   }
 
   private saveMovementsOfArticles(movementsOfArticles: MovementOfArticle[]): Promise<boolean> {
@@ -2110,6 +2282,7 @@ export class AddSaleOrderComponent {
         });
         break;
       case 'charge':
+        await this.flushTotalSync();
         this.typeOfOperationToPrint = 'charge';
 
         const users: User = await this.getUser();
@@ -2515,6 +2688,7 @@ export class AddSaleOrderComponent {
   async finish() {
     try {
       this.loading = true;
+      await this.flushTotalSync();
 
       if (!this.movementsOfArticles || this.movementsOfArticles.length === 0)
         throw new Error('No se encontraron productos en la transacción');
