@@ -1031,10 +1031,7 @@ export class AddSaleOrderComponent {
     let discountAmountAux = 0;
     for (const line of pricedLines) {
       totalPriceAux += this.roundNumber.transform(line.salePrice);
-      discountAmountAux += this.roundNumber.transform(
-        (line.transactionDiscountAmount || 0) * (line.amount || 0),
-        6
-      );
+      discountAmountAux += this.roundNumber.transform((line.transactionDiscountAmount || 0) * (line.amount || 0), 6);
     }
 
     if (!this.transaction.type?.requestTaxes) {
