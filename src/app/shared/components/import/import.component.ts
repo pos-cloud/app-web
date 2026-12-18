@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnInit } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { normalizeApiResponse } from '@core/http';
+import { extractApiResult, normalizeApiResponse } from '@core/http';
 import { ArticleService } from '@core/services/article.service';
 import { BranchService } from '@core/services/branch.service';
 import { DepositService } from '@core/services/deposit.service';
@@ -9,14 +9,24 @@ import { NgbActiveModal, NgbAlertConfig } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 import { Branch, Deposit, PriceList, TransactionMovement, TransactionType } from '@types';
 import { TransactionState } from 'app/components/transaction/transaction';
+import { PriceListArticleService } from 'app/core/services/price-list-article.service';
 import { PriceListService } from 'app/core/services/price-list.service';
 import { TransactionTypeService } from 'app/core/services/transaction-type.service';
 import { PipesModule } from 'app/shared/pipes/pipes.module';
 import { TranslateMePipe } from 'app/shared/pipes/translate-me';
 import { NgMultiSelectDropDownModule } from 'ng-multiselect-dropdown';
+import { forkJoin } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { ToastService } from '../toast/toast.service';
 import { ARTICLE_IMPORT_EXCEL_PROJECT, downloadArticlesImportExcel } from './article-import-excel';
 import { ImportService } from './import.service';
+import {
+  PRICE_LIST_ARTICLE_PROJECT,
+  downloadPriceListImportExcel,
+  downloadPriceListModelExcel,
+  priceListExcelColumns,
+  pricesByArticleAndList,
+} from './price-list-import-excel';
 
 @Component({
   selector: 'add-import',
@@ -87,11 +97,12 @@ export class ImportComponent implements OnInit {
   transactionStates: TransactionState[] = [TransactionState.Open, TransactionState.Closed];
   selectedTransactionState: TransactionState = TransactionState.Open;
   priceLists: PriceList[] = [];
-  selectedPriceListId: string | null = null;
+  private priceListsLoaded = false;
   selectedIncludeIva: boolean = false;
   public importForm: UntypedFormGroup;
   public loading: boolean = false;
   public excelLoading: boolean = false;
+  public priceListDownload: 'model' | 'data' | null = null;
   public focusEvent = new EventEmitter<boolean>();
 
   dropdownSettings = {
@@ -117,6 +128,7 @@ export class ImportComponent implements OnInit {
     private _branchService: BranchService,
     private _depositService: DepositService,
     private _priceListService: PriceListService,
+    private _priceListArticleService: PriceListArticleService,
     private _articleService: ArticleService
   ) {}
 
@@ -140,15 +152,14 @@ export class ImportComponent implements OnInit {
 
   private getPriceLists(): void {
     this._priceListService.find({ query: { operationType: { $ne: 'D' } } }).subscribe((lists: PriceList[]) => {
-      // Import de precios manuales: solo listas pricingMode === 'manual'
-      this.priceLists = (lists || []).filter((pl) => (pl as any).pricingMode === 'manual');
-      if (!this.selectedPriceListId && this.priceListId) {
-        this.selectedPriceListId = this.priceListId;
-      }
-      if (!this.selectedPriceListId && this.priceLists.length) {
-        this.selectedPriceListId = this.priceLists[0]._id;
-      }
+      this.setManualPriceLists(lists);
     });
+  }
+
+  private setManualPriceLists(lists: PriceList[]): void {
+    const received = Array.isArray(lists) ? lists : [];
+    this.priceLists = received.filter((pl) => (pl as any).pricingMode === 'manual');
+    this.priceListsLoaded = true;
   }
 
   public buildForm(): void {
@@ -190,9 +201,6 @@ export class ImportComponent implements OnInit {
     }
     if (this.model === 'purchase') {
       return !!this.branchesSelected?.length;
-    }
-    if (this.model === 'price-list-articles') {
-      return !!(this.selectedPriceListId || this.priceListId);
     }
     return true;
   }
@@ -305,36 +313,65 @@ export class ImportComponent implements OnInit {
           }
         });
       } else if (this.model === 'price-list-articles') {
-        const priceListId = this.selectedPriceListId || this.priceListId;
-        if (!priceListId) {
-          this._toastService.showToast({ message: 'Debe seleccionar una lista de precios.' });
-          this.loading = false;
-          return;
-        }
-        this._excelUpdateService.importPriceListArticles(file, priceListId).subscribe({
-          next: (response) => {
-            const normalized = normalizeApiResponse(response);
-            if (normalized?.ok) {
-              const data = (normalized.body.result as any) || {};
-              this.countUpdate = data.countUpdate;
-              this.countNotUpdate = (data.countNotFound || 0) + (data.countInvalidPrice || 0);
-              this.update = data.update;
-              this.notUpdate = [...(data.notFound || []), ...(data.invalidPrice || [])];
-              this.loading = false;
-              this._toastService.showToast(null, 'success', '', normalized.body.message);
-            } else {
-              this._toastService.showToast(null, 'danger', '', normalized?.body.message ?? 'Algo salió mal.');
-              this.loading = false;
-            }
-          },
-          error: (error) => {
-            const normalized = normalizeApiResponse(error);
-            this._toastService.showToast(null, 'danger', '', normalized?.body.message ?? 'Algo salió mal.');
-            this.loading = false;
-          },
-        });
+        this.importPriceListArticlesFile(file);
       }
     }
+  }
+
+  private importPriceListArticlesFile(file: File): void {
+    this._excelUpdateService.importPriceListArticlesByLists(file).subscribe({
+      next: (response) => this.finishPriceListImports([response]),
+      error: (error) => this.showPriceListImportError(error),
+    });
+  }
+
+  private finishPriceListImports(responses: unknown[]): void {
+    const merged = {
+      countUpdate: 0,
+      countNotFound: 0,
+      countInvalidPrice: 0,
+      update: [] as string[],
+      notFound: [] as string[],
+      invalidPrice: [] as string[],
+    };
+    const failures: string[] = [];
+
+    responses.forEach((response) => {
+      const normalized = normalizeApiResponse(response);
+      if (!normalized?.ok) {
+        failures.push(normalized?.body.message ?? 'Algo salió mal.');
+        return;
+      }
+      const data = (normalized.body.result as any) || {};
+      merged.countUpdate += data.countUpdate || 0;
+      merged.countNotFound += data.countNotFound || 0;
+      merged.countInvalidPrice += data.countInvalidPrice || 0;
+      merged.update.push(...(data.update || []));
+      merged.notFound.push(...(data.notFound || []));
+      merged.invalidPrice.push(...(data.invalidPrice || []));
+    });
+
+    this.countUpdate = merged.countUpdate;
+    this.countNotUpdate = merged.countNotFound + merged.countInvalidPrice;
+    this.update = merged.update;
+    this.notUpdate = [...merged.notFound, ...merged.invalidPrice];
+    this.loading = false;
+
+    if (failures.length) {
+      this._toastService.showToast(null, 'danger', '', failures[0]);
+      return;
+    }
+    const message =
+      responses.length === 1
+        ? normalizeApiResponse(responses[0])?.body.message || 'Precios importados.'
+        : 'Precios importados.';
+    this._toastService.showToast(null, 'success', '', message);
+  }
+
+  private showPriceListImportError(error: unknown): void {
+    const normalized = normalizeApiResponse(error);
+    this._toastService.showToast(null, 'danger', '', normalized?.body.message ?? 'Algo salió mal.');
+    this.loading = false;
   }
 
   public downloadArticlesExcel(): void {
@@ -373,6 +410,89 @@ export class ImportComponent implements OnInit {
           this._toastService.showToast({ message: 'No se pudo generar el Excel de artículos.' });
         },
       });
+  }
+
+  public downloadPriceListModel(): void {
+    this.withManualPriceLists('model', (lists) => {
+      downloadPriceListModelExcel(priceListExcelColumns(lists));
+      this.priceListDownload = null;
+    });
+  }
+
+  public downloadPriceListExcel(): void {
+    this.withManualPriceLists('data', (lists) => this.loadPriceListExcel(lists));
+  }
+
+  private withManualPriceLists(kind: 'model' | 'data', next: (lists: PriceList[]) => void): void {
+    if (this.model !== 'price-list-articles' || this.excelLoading) {
+      return;
+    }
+
+    this.priceListDownload = kind;
+    if (!this.priceListsLoaded) {
+      this.excelLoading = true;
+      this._priceListService.find({ query: { operationType: { $ne: 'D' } } }).subscribe((lists: PriceList[]) => {
+        this.excelLoading = false;
+        this.setManualPriceLists(lists);
+        this.withManualPriceLists(kind, next);
+      });
+      return;
+    }
+
+    const lists = (this.priceLists || []).filter((list) => list?._id && list?.name);
+    if (!lists.length) {
+      this.priceListDownload = null;
+      this._toastService.showToast({ message: 'No hay listas de precios manuales para descargar.' });
+      return;
+    }
+
+    next(lists);
+  }
+
+  private loadPriceListExcel(lists: PriceList[]): void {
+    this.excelLoading = true;
+    forkJoin({
+      articles: this._articleService.getAll({
+        project: PRICE_LIST_ARTICLE_PROJECT,
+        match: { operationType: { $ne: 'D' }, containsVariants: { $ne: true } },
+        sort: { code: 1 },
+        group: {},
+        limit: 0,
+        skip: 0,
+      }),
+      prices: forkJoin(
+        lists.map((list) =>
+          this._priceListArticleService.getByPriceList(list._id).pipe(
+            map((response) => ({
+              priceListId: list._id,
+              items: extractApiResult<any[]>(response) || [],
+            }))
+          )
+        )
+      ),
+    }).subscribe({
+      next: ({ articles, prices }) => {
+        this.excelLoading = false;
+        this.priceListDownload = null;
+        const rows = Array.isArray(articles?.result) ? articles.result : [];
+        if (articles?.status !== 200) {
+          this._toastService.showToast(
+            articles?.status ? articles : { message: 'No se pudieron obtener los artículos.' }
+          );
+          return;
+        }
+        if (!rows.some((article) => String(article?.code ?? '').trim())) {
+          this._toastService.showToast({ message: 'No hay artículos para descargar.' });
+          return;
+        }
+        downloadPriceListImportExcel(rows, priceListExcelColumns(lists), pricesByArticleAndList(prices));
+      },
+      error: () => {
+        this.excelLoading = false;
+        this.priceListDownload = null;
+        this._toastService.showToast({ message: 'No se pudo generar el Excel de listas de precios.' });
+      },
+    });
   }
 
   public downloadModel() {
