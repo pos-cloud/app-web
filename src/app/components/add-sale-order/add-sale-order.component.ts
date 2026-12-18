@@ -1069,9 +1069,7 @@ export class AddSaleOrderComponent {
           const taxBase = this.roundNumber.transform(taxesAux.taxBase, 4);
           const taxAmount = this.roundNumber.transform(taxesAux.taxAmount, 4);
           const taxId = this.taxReferenceId(taxesAux.tax);
-          const existing = taxId
-            ? transactionTaxes.find((tax) => this.taxReferenceId(tax.tax) === taxId)
-            : undefined;
+          const existing = taxId ? transactionTaxes.find((tax) => this.taxReferenceId(tax.tax) === taxId) : undefined;
           if (existing) {
             existing.taxAmount += taxAmount;
             existing.taxBase += taxBase;
@@ -1127,11 +1125,7 @@ export class AddSaleOrderComponent {
     if (generation !== this.totalSyncGeneration) return;
 
     try {
-      if (
-        this.transaction?.type?.requestTaxes &&
-        !(this.transaction.taxes || []).length &&
-        this.linesHaveTaxes()
-      ) {
+      if (this.transaction?.type?.requestTaxes && !(this.transaction.taxes || []).length && this.linesHaveTaxes()) {
         const taxes = await this.recalculateServerTaxes();
         if (generation !== this.totalSyncGeneration) return;
         if (taxes?.length) this.applyRecalculatedTaxes(taxes);
