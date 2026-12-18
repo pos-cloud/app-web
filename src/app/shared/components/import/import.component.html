@@ -91,7 +91,12 @@
       <div class="import-file-row">
         <input type="file" class="form-control" formControlName="file" id="fileInput" accept=".xls,.xlsx" />
         <div class="import-downloads" *ngIf="model !== 'purchase'">
-          <button type="button" *ngIf="model !== 'price-list-articles'" class="btn btn-secondary" (click)="downloadModel()">
+          <button
+            type="button"
+            *ngIf="model !== 'price-list-articles'"
+            class="btn btn-secondary"
+            (click)="downloadModel()"
+          >
             Descargar Modelo
           </button>
           <button
