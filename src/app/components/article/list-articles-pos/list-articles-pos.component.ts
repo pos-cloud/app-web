@@ -30,6 +30,7 @@ import {
   StockMovement,
   Structure,
   Tax,
+  TaxBase,
   TransactionMovement,
   User,
   Utilization,
@@ -616,6 +617,12 @@ export class ListArticlesPosComponent implements OnInit, OnChanges {
             if (this.transaction.type.requestTaxes) {
               let taxes: Taxes[] = new Array();
               if (article.taxes) {
+                let impInt = 0;
+                for (const taxAux of article.taxes) {
+                  if (taxAux.percentage === 0) {
+                    impInt = this.roundNumber.transform(taxAux.taxAmount * movementOfArticle.amount, 4);
+                  }
+                }
                 for (let taxAux of article.taxes) {
                   let tax: Taxes = new Taxes();
                   if (taxAux.tax && taxAux.tax._id) {
@@ -637,8 +644,19 @@ export class ListArticlesPosComponent implements OnInit, OnChanges {
                     this.showMessage('Error interno de la aplicación, comunicarse con Soporte.', 'danger', false);
                   }
                   tax.percentage = this.roundNumber.transform(taxAux.percentage);
-                  tax.taxAmount = this.roundNumber.transform(taxAux.taxAmount * movementOfArticle.amount);
-                  tax.taxBase = this.roundNumber.transform(taxAux.taxBase * movementOfArticle.amount);
+                  if (tax.tax && tax.tax.taxBase === TaxBase.Neto) {
+                    tax.taxBase = this.roundNumber.transform(
+                      (movementOfArticle.salePrice - impInt) / (tax.percentage / 100 + 1),
+                      4
+                    );
+                  } else {
+                    tax.taxBase = this.roundNumber.transform(taxAux.taxBase * movementOfArticle.amount);
+                  }
+                  if (taxAux.percentage === 0) {
+                    tax.taxAmount = this.roundNumber.transform(taxAux.taxAmount * movementOfArticle.amount, 4);
+                  } else {
+                    tax.taxAmount = this.roundNumber.transform((tax.taxBase * tax.percentage) / 100, 4);
+                  }
                   taxes.push(tax);
                 }
               }
@@ -767,6 +785,8 @@ export class ListArticlesPosComponent implements OnInit, OnChanges {
           project: {
             _id: 1,
             operationType: 1,
+            taxBase: 1,
+            percentage: 1,
           },
           match,
         })
