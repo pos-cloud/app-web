@@ -1005,7 +1005,8 @@ export class AddSaleOrderComponent {
     if (typeof saved?.salePrice === 'number') line.salePrice = saved.salePrice;
     if (typeof saved?.basePrice === 'number') line.basePrice = saved.basePrice;
     if (typeof saved?.costPrice === 'number') line.costPrice = saved.costPrice;
-    if (Array.isArray(sent.taxes)) line.taxes = sent.taxes;
+    if (Array.isArray(saved?.taxes) && saved.taxes.length > 0) line.taxes = saved.taxes;
+    else if (Array.isArray(sent.taxes)) line.taxes = sent.taxes;
 
     this.movementsOfArticles = [...(this.movementsOfArticles || []), line];
     this.areMovementsOfArticlesEmpty = false;
@@ -1044,12 +1045,12 @@ export class AddSaleOrderComponent {
     const lineTaxIds = new Set<string>();
     for (const line of lines) {
       for (const tax of line.taxes || []) {
-        const taxId = tax?.tax?._id?.toString();
+        const taxId = this.taxReferenceId(tax?.tax);
         if (taxId) lineTaxIds.add(taxId);
       }
     }
     const manualTaxes = (this.transaction.taxes || []).filter((tax) => {
-      const taxId = tax?.tax?._id?.toString();
+      const taxId = this.taxReferenceId(tax?.tax);
       if (!taxId || lineTaxIds.has(taxId)) return false;
       return tax.tax.classification !== TaxClassification.Tax;
     });
@@ -1067,8 +1068,10 @@ export class AddSaleOrderComponent {
         for (const taxesAux of line.taxes) {
           const taxBase = this.roundNumber.transform(taxesAux.taxBase, 4);
           const taxAmount = this.roundNumber.transform(taxesAux.taxAmount, 4);
-          const taxId = taxesAux.tax?._id?.toString();
-          const existing = transactionTaxes.find((tax) => tax.tax?._id?.toString() === taxId);
+          const taxId = this.taxReferenceId(taxesAux.tax);
+          const existing = taxId
+            ? transactionTaxes.find((tax) => this.taxReferenceId(tax.tax) === taxId)
+            : undefined;
           if (existing) {
             existing.taxAmount += taxAmount;
             existing.taxBase += taxBase;
@@ -1124,6 +1127,16 @@ export class AddSaleOrderComponent {
     if (generation !== this.totalSyncGeneration) return;
 
     try {
+      if (
+        this.transaction?.type?.requestTaxes &&
+        !(this.transaction.taxes || []).length &&
+        this.linesHaveTaxes()
+      ) {
+        const taxes = await this.recalculateServerTaxes();
+        if (generation !== this.totalSyncGeneration) return;
+        if (taxes?.length) this.applyRecalculatedTaxes(taxes);
+      }
+
       const saved = await this.updateTransaction();
       if (generation !== this.totalSyncGeneration || !saved) return;
       if (saved.number) this.transaction.number = saved.number;
@@ -1132,6 +1145,44 @@ export class AddSaleOrderComponent {
     } catch {
       return;
     }
+  }
+
+  private linesHaveTaxes(): boolean {
+    return (this.movementsOfArticles || []).some((line) => (line.taxes || []).length > 0);
+  }
+
+  /** El guardado del renglón ya calculó el IVA. Si la pantalla no lo armó, lo pedimos antes de grabar la cabecera. */
+  private recalculateServerTaxes(): Promise<Taxes[] | null> {
+    return new Promise((resolve) => {
+      this._transactionService.recalculateTaxes({ _id: this.transaction._id }).subscribe(
+        (result: ApiResponse) => {
+          resolve(result?.status === 200 && Array.isArray(result.result) ? result.result : null);
+        },
+        () => resolve(null)
+      );
+    });
+  }
+
+  private applyRecalculatedTaxes(taxes: Taxes[]): void {
+    this.transaction.taxes = taxes;
+    const base = taxes.reduce((sum, tax) => sum + this.roundNumber.transform(tax?.taxBase), 0);
+    const taxAmount = taxes.reduce((sum, tax) => sum + this.roundNumber.transform(tax?.taxAmount), 0);
+    const linesTotal = (this.movementsOfArticles || [])
+      .filter((line) => !line.movementParent || line.isOptional)
+      .reduce((sum, line) => sum + this.roundNumber.transform(line.salePrice), 0);
+
+    this.transaction.basePrice = this.roundNumber.transform(base);
+    this.totalTaxesBase = this.transaction.basePrice;
+    this.totalTaxesAmount = this.roundNumber.transform(taxAmount);
+    const exempt = linesTotal - this.transaction.basePrice - this.totalTaxesAmount;
+    this.transaction.exempt = this.roundNumber.transform(exempt > 0 ? exempt : 0);
+    this.transaction.totalPrice = this.roundNumber.transform(linesTotal);
+  }
+
+  private taxReferenceId(tax: { _id?: string } | string | null | undefined): string {
+    if (!tax) return '';
+    if (typeof tax === 'string') return tax;
+    return tax._id ? String(tax._id) : '';
   }
 
   private async flushTotalSync(): Promise<void> {
