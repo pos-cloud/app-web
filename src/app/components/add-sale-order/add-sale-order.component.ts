@@ -739,6 +739,7 @@ export class AddSaleOrderComponent {
             } else {
               movementOfArticle.amount += 1;
             }
+            await this.flushTotalSync();
             if (await this.isValidMovementOfArticle(movementOfArticle)) {
               if (this.transaction.type.transactionMovement === TransactionMovement.Sale) {
                 await this.updateMovementOfArticle(await this.recalculateSalePrice(movementOfArticle)).then(
@@ -1005,8 +1006,8 @@ export class AddSaleOrderComponent {
     if (typeof saved?.salePrice === 'number') line.salePrice = saved.salePrice;
     if (typeof saved?.basePrice === 'number') line.basePrice = saved.basePrice;
     if (typeof saved?.costPrice === 'number') line.costPrice = saved.costPrice;
-    if (Array.isArray(saved?.taxes) && saved.taxes.length > 0) line.taxes = saved.taxes;
-    else if (Array.isArray(sent.taxes)) line.taxes = sent.taxes;
+    if (Array.isArray(sent.taxes) && sent.taxes.length > 0) line.taxes = sent.taxes;
+    else if (Array.isArray(saved?.taxes) && saved.taxes.length > 0) line.taxes = saved.taxes;
 
     this.movementsOfArticles = [...(this.movementsOfArticles || []), line];
     this.areMovementsOfArticlesEmpty = false;
@@ -1177,6 +1178,20 @@ export class AddSaleOrderComponent {
     if (!tax) return '';
     if (typeof tax === 'string') return tax;
     return tax._id ? String(tax._id) : '';
+  }
+
+  /** El guardado devuelve el impuesto como id. Para recalcular hace falta el documento, con Gravado. */
+  private taxMaster(taxRef: any, articleTaxes: any[]): any {
+    if (taxRef && typeof taxRef === 'object' && taxRef.taxBase) return taxRef;
+    const id = this.taxReferenceId(taxRef);
+    if (!id) return taxRef;
+    for (const articleTax of articleTaxes || []) {
+      const candidate = articleTax?.tax;
+      if (this.taxReferenceId(candidate) === id && candidate && typeof candidate === 'object' && candidate.taxBase) {
+        return candidate;
+      }
+    }
+    return taxRef;
   }
 
   private async flushTotalSync(): Promise<void> {
@@ -1691,9 +1706,9 @@ export class AddSaleOrderComponent {
           for (let taxAux of movementOfArticle.taxes) {
             let tax: Taxes = new Taxes();
 
-            tax.tax = taxAux.tax;
+            tax.tax = this.taxMaster(taxAux.tax, movementOfArticle.article?.taxes);
             tax.percentage = this.roundNumber.transform(taxAux.percentage);
-            if (tax.tax.taxBase == TaxBase.Neto) {
+            if (tax.tax?.taxBase == TaxBase.Neto) {
               tax.taxBase = this.roundNumber.transform(
                 (movementOfArticle.salePrice - impInt) / (tax.percentage / 100 + 1),
                 4

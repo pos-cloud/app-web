@@ -645,10 +645,10 @@ export class ListArticlesPosComponent implements OnInit, OnChanges {
                   }
                   tax.percentage = this.roundNumber.transform(taxAux.percentage);
                   if (tax.tax && tax.tax.taxBase === TaxBase.Neto) {
-                    tax.taxBase = this.roundNumber.transform(
-                      (movementOfArticle.salePrice - impInt) / (tax.percentage / 100 + 1),
-                      4
+                    const lineTotal = this.roundNumber.transform(
+                      movementOfArticle.unitPrice * movementOfArticle.amount
                     );
+                    tax.taxBase = this.roundNumber.transform((lineTotal - impInt) / (tax.percentage / 100 + 1), 4);
                   } else {
                     tax.taxBase = this.roundNumber.transform(taxAux.taxBase * movementOfArticle.amount);
                   }
