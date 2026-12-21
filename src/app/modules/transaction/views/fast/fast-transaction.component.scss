@@ -1,6 +1,46 @@
-// ============================================================================
-// FAST TRANSACTION VIEW - estilos del layout
-// ============================================================================
-// TODO: migrar lo del layout general (grilla container-transaction, etc.)
-// desde add-sale-order.component.scss. Los estilos propios de cada bloque
-// (header / tabla / botones / catálogo) van en el scss de cada componente.
+.fast-preview {
+  padding: 0.75rem;
+}
+
+.fast-preview__note {
+  margin: 0 0 0.75rem;
+  color: #555;
+}
+
+.fast-preview__error {
+  color: #a94442;
+}
+
+.fast-preview__board {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.fast-preview__ticket,
+.fast-preview__catalog {
+  border: 1px solid #ddd;
+  padding: 0.75rem;
+  min-height: 16rem;
+}
+
+.fast-preview__totals {
+  margin: 0.75rem 0 0;
+}
+
+.fast-preview__totals div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.fast-preview__totals dt,
+.fast-preview__totals dd {
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .fast-preview__board {
+    grid-template-columns: 1fr;
+  }
+}

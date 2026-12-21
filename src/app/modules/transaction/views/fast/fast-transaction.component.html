@@ -1,50 +1,56 @@
-<!--
-  ============================================================================
-  FAST TRANSACTION VIEW - layout (migración de add-sale-order.component.html)
-  ============================================================================
-  Este HTML solo arma el tablero y conecta los 4 componentes tontos.
-  Estructura objetivo (descomentar a medida que cada componente se migra):
+<section class="fast-preview">
+  <p class="fast-preview__note">
+    Vista previa. El POS todavía entra por editar-transaccion. Siguiente: catálogo, alta del renglón y total del back.
+  </p>
 
-  <section>
-    <app-header-transaction
-      [transaction]="transaction"
-      [transactionMovement]="transactionMovement"
-      (openModal)="openModal($event)"
-      ...>
-    </app-header-transaction>
+  <p *ngIf="loading">Cargando…</p>
+  <p *ngIf="error" class="fast-preview__error">{{ error }}</p>
 
-    <div class="row container-transaction">
-      <div class="col-md-5">
-        <app-list-movement-of-transaction
-          [movementsOfArticles]="movementsOfArticles"
-          [transaction]="transaction"
-          [loading]="loading"
-          (openMovement)="openModal('movement_of_article', $event)">
-        </app-list-movement-of-transaction>
+  <ng-container *ngIf="transaction && !loading">
+    <app-header-transaction [transaction]="transaction"></app-header-transaction>
 
-        <app-buttons-transaction
-          [transaction]="transaction"
-          [transactionMovement]="transactionMovement"
-          [loading]="loading"
-          (charge)="openModal('charge', null, $event)"
-          (addClient)="openModal('add_client')"
-          (applyDiscount)="openModal('apply_discount')"
-          (cancel)="openModal('cancel')"
-          (finish)="finish()">
-        </app-buttons-transaction>
+    <div class="fast-preview__board">
+      <div class="fast-preview__ticket">
+        <table class="table table-striped">
+          <thead>
+            <tr>
+              <th>Cantidad</th>
+              <th>Descripción</th>
+              <th class="text-right">Monto</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let movement of movements">
+              <td>{{ movement.amount }}</td>
+              <td>{{ movement.description }}</td>
+              <td class="text-right">{{ movement.salePrice | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}</td>
+            </tr>
+            <tr *ngIf="movements.length === 0">
+              <td colspan="3">Sin productos.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <dl class="fast-preview__totals">
+          <div>
+            <dt>Neto gravado</dt>
+            <dd>{{ transaction.basePrice | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}</dd>
+          </div>
+          <div>
+            <dt>Exento</dt>
+            <dd>{{ transaction.exempt | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}</dd>
+          </div>
+          <div>
+            <dt>Total</dt>
+            <dd>{{ transaction.totalPrice | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}</dd>
+          </div>
+        </dl>
       </div>
 
-      <div class="col-md-7">
-        <app-list-catalog
-          [transaction]="transaction"
-          [transactionId]="transactionId"
-          [loading]="loading"
-          (addItem)="addItem($event)">
-        </app-list-catalog>
+      <div class="fast-preview__catalog">
+        <p>Catálogo</p>
+        <p>Acá va el buscador. Al elegir un producto se manda artículo, cantidad e id del renglón.</p>
       </div>
     </div>
-  </section>
-
-  TODO: traer los <ng-template> de modales reales (add-sale-order.html 630-742):
-    contentPrinters, contentOptionalAFIP, contentChangeQuotation, containerTaxes
--->
+  </ng-container>
+</section>

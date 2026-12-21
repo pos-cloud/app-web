@@ -37,7 +37,7 @@
       (click)="openModal.emit('change-employee')"
     >
       <span class="chip__label">{{ transaction.type.requestEmployee.description }}</span>
-      <span class="chip__value">{{ transaction.employeeClosing.name }}</span>
+      <span class="chip__value">{{ transaction.employeeClosing?.name }}</span>
       <i class="chip__icon fa fa-exchange"></i>
     </button>
 
