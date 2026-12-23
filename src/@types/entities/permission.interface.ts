@@ -53,6 +53,7 @@ export interface Permission extends Activity {
       voucherReader: boolean;
       resto: boolean;
       app: boolean;
+      catalog: boolean;
     };
     money: boolean;
     production: boolean;
