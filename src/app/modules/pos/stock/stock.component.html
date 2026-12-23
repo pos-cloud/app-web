@@ -92,6 +92,14 @@
               <button type="button" class="btn btn-success" (click)="preview(transaction, $event)" title="Ver">
                 <i class="fa fa-eye"></i>
               </button>
+              <button
+                type="button"
+                class="btn btn-danger"
+                (click)="deleteTransaction(transaction, $event)"
+                title="Eliminar"
+              >
+                <i class="fa fa-trash"></i>
+              </button>
             </td>
             <td>{{ transaction.type?.name }}</td>
             <td>{{ transaction.startDate | dateFormat: 'DD/MM/YYYY HH:mm' }}</td>

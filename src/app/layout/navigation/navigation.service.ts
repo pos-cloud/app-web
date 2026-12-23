@@ -329,8 +329,7 @@ export class NavigationService {
       menu.push({
         label: 'Stock',
         icon: 'fa fa-dropbox',
-        //   link: environment.production ? 'pos/mostrador/stock' : 'pos/stock',
-        link: 'pos/mostrador/stock',
+        link: environment.production ? 'pos/mostrador/stock' : 'pos/stock',
       });
     }
 

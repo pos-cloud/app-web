@@ -5,17 +5,20 @@ import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { NgbModal, NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
+import { firstValueFrom, Subscription } from 'rxjs';
 
-import { User } from '@types';
-import { TransactionMovement, TransactionType } from '@types';
+import { Branch, Deposit, StockMovement, TransactionMovement, TransactionType, User } from '@types';
 import { Transaction } from 'app/components/transaction/transaction';
 import { AuthService } from 'app/core/services/auth.service';
+import { BranchService } from 'app/core/services/branch.service';
 import { ConfigService } from 'app/core/services/config.service';
+import { DepositService } from 'app/core/services/deposit.service';
 import { TransactionService } from 'app/core/services/transaction.service';
+import { DeleteTransactionComponent } from 'app/modules/transaction/components/delete-transaction/delete-transaction.component';
 import { ViewTransactionComponent } from 'app/modules/transaction/components/view-transaction/view-transaction.component';
 import { CreateTransactionService, PosContext } from 'app/modules/transaction/services/create-transaction.service';
 import { ProgressbarModule } from 'app/shared/components/progressbar/progressbar.module';
+import { SelectDepositComponent } from 'app/shared/components/select-deposit/select-deposit.component';
 import { ToastService } from 'app/shared/components/toast/toast.service';
 import { PipesModule } from 'app/shared/pipes/pipes.module';
 
@@ -50,8 +53,11 @@ export class StockComponent implements OnInit, OnDestroy {
   private user: User;
   private config: any;
   private subscription = new Subscription();
+  public transaction: Transaction;
 
   constructor(
+    private _depositService: DepositService,
+    private _branchService: BranchService,
     private _transactionService: TransactionService,
     private _createTransactionService: CreateTransactionService,
     private _authService: AuthService,
@@ -185,6 +191,17 @@ export class StockComponent implements OnInit, OnDestroy {
 
   public async onNew(type: TransactionType): Promise<void> {
     const result = await this._createTransactionService.create(type, this.buildContext());
+    const transaction =
+      result.status === 'redirect' || result.status === 'needs-refresh' ? result.transaction : undefined;
+    if (
+      transaction?.type?.transactionMovement === TransactionMovement.Stock &&
+      transaction?.type?.stockMovement === StockMovement.Transfer &&
+      (!transaction.depositDestination || !transaction.depositOrigin)
+    ) {
+      this.openTransafer(transaction);
+      return;
+    }
+
     if (result.status === 'redirect') {
       this.openView(result.transaction);
       return;
@@ -215,5 +232,146 @@ export class StockComponent implements OnInit, OnDestroy {
     event.stopPropagation();
     const modalRef = this._modalService.open(ViewTransactionComponent, { size: 'lg', backdrop: 'static' });
     modalRef.componentInstance.transactionId = transaction._id;
+  }
+
+  public deleteTransaction(transaction: Transaction, event?: Event): void {
+    event?.stopPropagation();
+    const modalRef = this._modalService.open(DeleteTransactionComponent, { size: 'lg', backdrop: 'static' });
+    modalRef.componentInstance.transactionId = transaction._id;
+    modalRef.result.then(
+      (result) => {
+        if (result === 'delete_close') this.refresh();
+      },
+      () => {}
+    );
+  }
+
+  private openTransafer(transaction: Transaction): void {
+    this.transaction = transaction;
+    const modalRef = this._modalService.open(SelectDepositComponent);
+    modalRef.componentInstance.op = 'transfer';
+    modalRef.result.then(
+      async (result) => {
+        if (result && result.origin && result.destination) {
+          const depositOrigin = await this.getDeposits(result.origin);
+          if (!depositOrigin?.branch) {
+            this.showMessage('No se pudo cargar el depósito de origen.', 'danger', false);
+            return;
+          }
+          transaction.depositOrigin = depositOrigin;
+          const branchO = await this.getBranches(this.idOf(depositOrigin.branch));
+          if (!branchO?._id) {
+            this.showMessage('No se pudo cargar la sucursal de origen.', 'danger', false);
+            return;
+          }
+          transaction.branchOrigin = branchO;
+          await this.setTransactionBranch(branchO._id);
+          const depositDestination = await this.getDeposits(result.destination);
+          if (!depositDestination?.branch) {
+            this.showMessage('No se pudo cargar el depósito de destino.', 'danger', false);
+            return;
+          }
+          const branchD = await this.getBranches(this.idOf(depositDestination.branch));
+          if (!branchD?._id) {
+            this.showMessage('No se pudo cargar la sucursal de destino.', 'danger', false);
+            return;
+          }
+          transaction.branchDestination = branchD;
+          transaction.depositDestination = depositDestination;
+          this.nextStepTransaction();
+        } else {
+          this.hideMessage();
+        }
+      },
+      () => {
+        this.hideMessage();
+      }
+    );
+  }
+
+  public async getBranches(id: string): Promise<Branch | null> {
+    if (!id) {
+      return null;
+    }
+    try {
+      const payload = await firstValueFrom(this._branchService.find({ query: { operationType: { $ne: 'D' } } }));
+      const branches = this.asList<Branch>(payload);
+      if (!branches) {
+        return null;
+      }
+      return branches.find((item) => item._id === id) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  public async getDeposits(id: string): Promise<Deposit | null> {
+    if (!id) {
+      return null;
+    }
+    try {
+      const payload = await firstValueFrom(this._depositService.find({ query: { operationType: { $ne: 'D' } } }));
+      const deposits = this.asList<Deposit>(payload);
+      if (!deposits) {
+        return null;
+      }
+      return deposits.find((item) => item._id === id) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  public setTransactionBranch(branchId: string): Promise<void> {
+    if (!this.transaction || !branchId) {
+      return Promise.resolve();
+    }
+    if (this.transaction.branchOrigin?._id === branchId) {
+      this.transaction.branch = this.transaction.branchOrigin;
+      return Promise.resolve();
+    }
+    return this.getBranches(branchId).then((branch) => {
+      if (branch) {
+        this.transaction.branch = branch;
+      }
+    });
+  }
+
+  public nextStepTransaction(): void {
+    if (this.transaction?._id) {
+      this.openView(this.transaction);
+      return;
+    }
+    this.refresh();
+  }
+
+  public showMessage(message: string, type: string, _dismissible: boolean): void {
+    this._toastService.showToast(null, type, '', message);
+  }
+
+  public hideMessage(): void {
+    this._toastService.toasts = [];
+  }
+
+  private asList<T>(payload: any): T[] | null {
+    if (Array.isArray(payload)) {
+      return payload;
+    }
+    if (payload?.status && payload.status !== 200) {
+      return null;
+    }
+    if (Array.isArray(payload?.result)) {
+      return payload.result;
+    }
+    return null;
+  }
+
+  private idOf(value: string | { _id?: string } | null | undefined): string {
+    if (!value) {
+      return '';
+    }
+    if (typeof value === 'string') {
+      return value;
+    }
+    return value._id ?? '';
   }
 }
