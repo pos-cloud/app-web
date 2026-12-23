@@ -1095,6 +1095,8 @@
   "requestServicePeriod": "Servicio con período (desde/hasta)",
   "serviceFrom": "Desde",
   "serviceTo": "Hasta",
+  "serviceFromLabel": "Desde",
+  "serviceToLabel": "Hasta",
   "subscriptionMonths": "Meses del plan de suscripción",
   "subscriptionMonthsHelp": "Cuántos meses cubre este artículo cuando es el plan de un cliente (1 = mensual, 12 = anual).",
   "subscription.expirationDate": "Pagado hasta",
