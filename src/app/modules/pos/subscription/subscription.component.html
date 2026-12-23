@@ -18,6 +18,15 @@
           <i class="fa fa-plus"></i>
           <span>Generar</span>
         </button>
+        <button
+          class="btn"
+          (click)="refreshExpirations()"
+          [disabled]="loading"
+          title="Recalcula hasta cuándo tiene pagado cada cliente"
+        >
+          <i class="fa fa-calendar-check-o"></i>
+          <span>Recalcular vencimientos</span>
+        </button>
       </div>
     </div>
 

@@ -309,6 +309,28 @@
                 />
               </div>
             </div>
+            <div class="row" *ngIf="transaction?.serviceFrom || transaction?.serviceTo">
+              <div class="form-group col-md-2">
+                <label for="serviceFrom" class="control-label">{{ 'serviceFrom' | translate | capitalize }}:</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  name="serviceFrom"
+                  value="{{ transaction?.serviceFrom | dateFormat: 'DD/MM/YYYY HH:mm' }}"
+                  readonly
+                />
+              </div>
+              <div class="form-group col-md-2">
+                <label for="serviceTo" class="control-label">{{ 'serviceTo' | translate | capitalize }}:</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  name="serviceTo"
+                  value="{{ transaction?.serviceTo | dateFormat: 'DD/MM/YYYY HH:mm' }}"
+                  readonly
+                />
+              </div>
+            </div>
             <div class="row">
               <div class="form-group col-md-4">
                 <label for="totalPrice" class="control-label">{{ 'importTotal' | translate | capitalize }}:</label>

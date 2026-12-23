@@ -28,6 +28,9 @@ export interface Transaction extends Activity {
   endDate: string;
   expirationDate: string;
   VATPeriod: string;
+  /** Período del servicio que cubre (tipos con requestServicePeriod). */
+  serviceFrom?: string;
+  serviceTo?: string;
   state: TransactionState;
   basePrice: number;
   exempt: number;

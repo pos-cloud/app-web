@@ -1304,6 +1304,19 @@
                   placeholder="Ej: 45m"
                 />
               </div>
+              <div class="form-group col-md-4">
+                <label class="control-label" for="articleSubscriptionMonths">{{ 'subscriptionMonths' | translate }}</label>
+                <input
+                  class="form-control"
+                  id="articleSubscriptionMonths"
+                  type="number"
+                  min="1"
+                  step="1"
+                  formControlName="subscriptionMonths"
+                  [readonly]="readonly"
+                />
+                <small class="text-muted">{{ 'subscriptionMonthsHelp' | translate }}</small>
+              </div>
             </div>
             <div class="row">
               <div class="form-group col-md-4">

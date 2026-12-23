@@ -95,6 +95,8 @@ export interface TransactionType extends Activity {
   cashBoxType: CashBoxType;
   printBalanceAccount: boolean; // default false
   isSubscription: boolean; // default false
+  /** La transacción es un servicio con período desde/hasta (serviceFrom/serviceTo). */
+  requestServicePeriod?: boolean; // default false
   view: View; // default View.Formal
 }
 

@@ -404,6 +404,13 @@
               <option *ngFor="let view of views" [ngValue]="view">{{ view | translate | capitalize }}</option>
             </select>
           </div>
+          <div class="form-group col-md-3">
+            <label class="control-label">{{ 'requestServicePeriod' | translate | capitalize }}:</label>
+            <select class="form-control" formControlName="requestServicePeriod">
+              <option [ngValue]="true">{{ 'true' | translate | capitalize }}</option>
+              <option [ngValue]="false">{{ 'false' | translate | capitalize }}</option>
+            </select>
+          </div>
         </div>
 
         <!-- ===================== PRODUCTO ===================== -->

@@ -70,6 +70,8 @@ export interface Article extends Activity {
   appointmentsEnabled?: boolean;
   /** Duración del servicio como texto, ej. "30m". */
   time?: string;
+  /** Meses que cubre cuando se usa como plan de suscripción. */
+  subscriptionMonths?: number;
   favourite: boolean;
   isWeigth: boolean;
   forShipping: boolean;

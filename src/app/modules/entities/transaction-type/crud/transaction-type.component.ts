@@ -221,6 +221,7 @@ export class TransactionTypeComponent implements OnInit, OnDestroy {
       requestTransport: [false, []],
       finishState: [null, []],
       isSubscription: [false, []],
+      requestServicePeriod: [false, []],
       view: [View.Fast, []],
       // Producto
       requestArticles: [false, []],
@@ -319,6 +320,7 @@ export class TransactionTypeComponent implements OnInit, OnDestroy {
       requestTransport: tt?.requestTransport ?? false,
       finishState: tt?.finishState ?? null,
       isSubscription: tt?.isSubscription ?? false,
+      requestServicePeriod: tt?.requestServicePeriod ?? false,
       view: tt?.view ?? View.Fast,
       requestArticles: tt?.requestArticles ?? false,
       modifyArticle: tt?.modifyArticle ?? false,

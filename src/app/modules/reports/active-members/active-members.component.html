@@ -53,11 +53,15 @@
       </div>
 
       <div class="member-card__status" *ngIf="!isInactive(row)">
-        <span>Al día</span>
+        <span>Al día<ng-container *ngIf="row.expirationDate"> · vence {{ row.expirationDate }}</ng-container></span>
         <button type="button" class="btn btn-sm debt-detail-btn" (click)="openHistory(row)">detalle</button>
       </div>
 
       <div class="member-card__debt" *ngIf="isInactive(row)">
+        <div class="debt-item">
+          <span class="debt-label">Venció</span>
+          <span class="debt-value">{{ row.expirationDate || '-' }}</span>
+        </div>
         <div class="debt-item">
           <span class="debt-label">Deuda</span>
           <span class="debt-value">${{ row.debtFormatted }}</span>

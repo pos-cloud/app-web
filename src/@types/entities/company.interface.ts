@@ -51,6 +51,8 @@ export interface Company extends Activity {
     article: Article;
     paymentMethod: PaymentMethod;
     active: boolean;
+    /** Hasta cuándo tiene pagado. Lo calcula el servidor. */
+    expirationDate?: string | null;
   };
   clientFile?: {
     skinType?: string;

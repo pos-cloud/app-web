@@ -1091,5 +1091,12 @@
   "type.requestArticles": "Pide artículos",
   "typeTN": "Tipo Tienda Nube",
   "videoUrlTN": "URL de video Tienda Nube",
-  "visibleTN": "Visible en Tienda Nube"
+  "visibleTN": "Visible en Tienda Nube",
+  "requestServicePeriod": "Servicio con período (desde/hasta)",
+  "serviceFrom": "Desde",
+  "serviceTo": "Hasta",
+  "subscriptionMonths": "Meses del plan de suscripción",
+  "subscriptionMonthsHelp": "Cuántos meses cubre este artículo cuando es el plan de un cliente (1 = mensual, 12 = anual).",
+  "subscription.expirationDate": "Pagado hasta",
+  "subscription.expirationDateHelp": "Se recalcula solo al cerrar, anular o borrar una cuota."
 }

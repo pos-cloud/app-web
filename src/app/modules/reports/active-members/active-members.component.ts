@@ -14,6 +14,7 @@ export interface ActiveMemberRow {
   identificationValue: string;
   phones: string;
   status: 'Activo' | 'Inactivo';
+  expirationDate: string;
   pendingCount: number;
   debt: number;
   debtFormatted: string;

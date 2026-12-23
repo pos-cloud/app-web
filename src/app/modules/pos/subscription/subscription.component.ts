@@ -134,6 +134,17 @@ export class SubscriptionComponent implements OnInit {
     });
   }
 
+  public refreshExpirations(): void {
+    this.loading = true;
+    this._transactionService
+      .refreshSubscriptionExpirations()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((result) => {
+        this._toastService.showToast(result);
+        this.loading = false;
+      });
+  }
+
   async updateTransaction(): Promise<Transaction> {
     return new Promise<Transaction>((resolve, reject) => {
       this._transactionService

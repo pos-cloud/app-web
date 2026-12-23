@@ -263,6 +263,16 @@ export class TransactionService extends ModelService {
       );
   }
 
+  public refreshSubscriptionExpirations(): Observable<any> {
+    const URL = `${environment.apiv2}/transactions/subscription/refresh-expirations`;
+
+    const headers = new HttpHeaders()
+      .set('Content-Type', 'application/json')
+      .set('Authorization', this._authService.getToken());
+
+    return this._http.post(URL, {}, { headers: headers }).pipe(catchError((err) => of(err)));
+  }
+
   public generateSubscriptions(vatPeriod): Observable<any> {
     const URL = `${environment.apiv2}/transactions/subscription`;
 

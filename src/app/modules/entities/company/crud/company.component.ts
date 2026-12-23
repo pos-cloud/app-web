@@ -118,6 +118,7 @@ export class CompanyComponent implements OnInit {
         article: [null, []],
         paymentMethod: [null, []],
         active: [null, []],
+        expirationDate: [null, []],
       }),
       clientFile: this._fb.group({
         skinType: ['', []],
@@ -255,6 +256,8 @@ export class CompanyComponent implements OnInit {
         article: this.company?.subscription?.article ?? null,
         paymentMethod: this.company?.subscription?.paymentMethod ?? null,
         active: this.company?.subscription?.active ?? false,
+        // Solo lectura: se reenvía tal cual porque el update reemplaza subscription entero.
+        expirationDate: this.company?.subscription?.expirationDate ?? null,
       },
       clientFile: {
         //Evaluaccion de la piel
