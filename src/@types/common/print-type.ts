@@ -2,6 +2,7 @@ export enum PrintType {
   Article = 'article',
   PriceList = 'price-list',
   CurrentAccount = 'current-account',
+  CurrentAccountTransactions = 'current-account-transactions',
   Labels = 'labels',
   Transaction = 'transaction',
   Bar = 'bar',

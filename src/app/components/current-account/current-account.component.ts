@@ -503,8 +503,9 @@ export class CurrentAccountComponent implements OnInit {
           const data = {
             companyId: this.companySelected._id,
             items: this.items.length,
+            transactionMovement: this.transactionMovement,
           };
-          this.toPrint(PrintType.CurrentAccount, data);
+          this.toPrint(PrintType.CurrentAccountTransactions, data);
         } else {
           this._toastService.showToast({ message: 'Debe seleccionar una empresa.' });
         }
