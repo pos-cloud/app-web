@@ -209,12 +209,12 @@ export class ViewTransactionComponent implements OnInit, AfterViewInit {
       );
 
     return {
-      amount: sum((movement) => movement.amount),
-      discountAmount: sum((movement) => movement.discountAmount),
-      salePriceWithoutTaxes: sum((movement) => movement.salePriceWithoutTaxes),
-      salePrice: sum((movement) => movement.salePrice),
-      quantityForStock: sum((movement) => movement.quantityForStock),
-      read: sum((movement) => movement.read),
+      amount: sum((movement) => movement?.amount ?? 0),
+      discountAmount: sum((movement) => movement?.discountAmount ?? 0),
+      salePriceWithoutTaxes: sum((movement) => movement?.salePriceWithoutTaxes ?? 0),
+      salePrice: sum((movement) => movement?.salePrice ?? 0),
+      quantityForStock: sum((movement) => movement?.quantityForStock ?? 0),
+      read: sum((movement) => movement?.read ?? 0),
     };
   }
 
