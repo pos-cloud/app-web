@@ -201,6 +201,7 @@ export class ViewTransactionComponent implements OnInit, AfterViewInit {
     salePriceWithoutTaxes: number;
     salePrice: number;
     quantityForStock: number;
+    read: number;
   } {
     const sum = (pick: (movement: MovementOfArticle) => number) =>
       this.roundNumber.transform(
@@ -213,6 +214,7 @@ export class ViewTransactionComponent implements OnInit, AfterViewInit {
       salePriceWithoutTaxes: sum((movement) => movement.salePriceWithoutTaxes),
       salePrice: sum((movement) => movement.salePrice),
       quantityForStock: sum((movement) => movement.quantityForStock),
+      read: sum((movement) => movement.read),
     };
   }
 
