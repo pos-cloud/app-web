@@ -148,6 +148,17 @@ export class CreateTransactionService {
   }
 
   private async resolveBranch(tx: Transaction, ctx: PosContext): Promise<boolean> {
+
+    if (
+      tx.type.transactionMovement === TransactionMovement.Stock &&
+      tx.type.stockMovement === StockMovement.Transfer &&
+      (!tx.depositDestination || !tx.depositOrigin)
+    ) {
+      if (!(await this.resolveTransfer(tx))) {
+        return false;
+      }
+    }
+    
     if (!tx.branchDestination || !tx.branchOrigin) {
       if (ctx.user?.origin) {
         if (tx.type.fixedOrigin && tx.type.fixedOrigin !== 0) {
@@ -183,16 +194,6 @@ export class CreateTransactionService {
           tx.branchDestination = branches[0];
           await this.setTransactionBranch(tx, branches[0]._id);
         }
-      }
-    }
-
-    if (
-      tx.type.transactionMovement === TransactionMovement.Stock &&
-      tx.type.stockMovement === StockMovement.Transfer &&
-      (!tx.depositDestination || !tx.depositOrigin)
-    ) {
-      if (!(await this.resolveTransfer(tx))) {
-        return false;
       }
     }
 

@@ -1,22 +1,24 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnInit } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
-import { NgbActiveModal, NgbAlertConfig } from '@ng-bootstrap/ng-bootstrap';
+import { NgbActiveModal, NgbAlertConfig, NgbAlertModule } from '@ng-bootstrap/ng-bootstrap';
 import { Deposit } from '@types';
 import { DepositService } from 'app/core/services/deposit.service';
 
 @Component({
   selector: 'app-select-deposit',
   templateUrl: './select-deposit.component.html',
+  styleUrls: ['./select-deposit.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, NgbAlertModule],
 })
 export class SelectDepositComponent implements OnInit {
   @Input() op: string;
   public transferForm: UntypedFormGroup;
-  public deposits: Deposit[];
+  public deposits: Deposit[] = [];
   public alertMessage = '';
   public loading: boolean = false;
+  public loadingDeposits: boolean = false;
 
   constructor(
     public _fb: UntypedFormBuilder,
@@ -32,13 +34,22 @@ export class SelectDepositComponent implements OnInit {
 
   public buildForm(): void {
     this.transferForm = this._fb.group({
-      origin: [, []],
-      destination: [, []],
-      deposit: [, []],
+      origin: [null, []],
+      destination: [null, []],
+      deposit: [null, []],
     });
   }
 
+  public depositLabel(deposit: Deposit): string {
+    if (deposit?.branch?.name) {
+      return `Depósito ${deposit.name} (Sucursal ${deposit.branch.name})`;
+    }
+    return `Depósito ${deposit?.name ?? ''}`;
+  }
+
   public getDeposits(): void {
+    this.loadingDeposits = true;
+    this.transferForm.disable({ emitEvent: false });
     this._depositService
       .getAll({
         project: {
@@ -52,16 +63,23 @@ export class SelectDepositComponent implements OnInit {
       })
       .subscribe(
         (result) => {
+          this.loadingDeposits = false;
+          this.transferForm.enable({ emitEvent: false });
           if (result?.status === 200 && Array.isArray(result.result) && result.result.length > 0) {
             this.deposits = result.result;
           } else if (result?.status === 200) {
+            this.deposits = [];
             this.showMessage('No se encontraron depósitos.', 'info', false);
           } else {
+            this.deposits = [];
             this.showMessage('No se pudieron cargar los depósitos.', 'danger', false);
           }
         },
-        (error) => {
-          this.showMessage(error._body, 'danger', false);
+        () => {
+          this.loadingDeposits = false;
+          this.transferForm.enable({ emitEvent: false });
+          this.deposits = [];
+          this.showMessage('No se pudieron cargar los depósitos.', 'danger', false);
         }
       );
   }
