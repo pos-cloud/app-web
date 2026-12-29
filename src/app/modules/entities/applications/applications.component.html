@@ -613,6 +613,18 @@
                     popupClass="catalog-typeahead-menu"
                   ></app-typeahead-dropdown>
                 </div>
+                <div class="form-group col-md-4">
+                  <label class="control-label">Lista de precios:</label>
+                  <app-typeahead-dropdown
+                    [control]="integracionesForm.get('catalog.priceList')"
+                    [service]="_priceListService"
+                    [keyField]="'_id'"
+                    [displayField]="'name'"
+                    [match]="{ operationType: { $ne: 'D' } }"
+                    container="body"
+                    popupClass="catalog-typeahead-menu"
+                  ></app-typeahead-dropdown>
+                </div>
                 <div class="form-group col-md-6">
                   <label class="control-label" for="catalogName">Nombre del comercio:</label>
                   <input id="catalogName" class="form-control" type="text" formControlName="name" />

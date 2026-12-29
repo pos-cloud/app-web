@@ -1,4 +1,4 @@
-import { Activity, Article, Company, Deposit, PaymentMethod, ShipmentMethod, TransactionType } from '@types';
+import { Activity, Article, Company, Deposit, PaymentMethod, PriceList, ShipmentMethod, TransactionType } from '@types';
 
 export interface FeArIntegrationEntry {
   companyName: string;
@@ -69,6 +69,8 @@ export interface Application extends Activity {
     primaryColor: string;
     backgroundColor: string;
     transactionType: TransactionType;
+    /** Lista opcional. El GET la popula (name, _id); el PUT puede mandar el objeto o el id. */
+    priceList?: PriceList | string | null;
     logo: string;
     cover: string;
     name: string;

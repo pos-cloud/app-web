@@ -24,6 +24,7 @@ import { switchMap, takeUntil } from 'rxjs/operators';
 import { ArticleService } from '../../../core/services/article.service';
 import { DepositService } from '../../../core/services/deposit.service';
 import { PaymentMethodService } from '../../../core/services/payment-method.service';
+import { PriceListService } from '../../../core/services/price-list.service';
 import { ShipmentMethodService } from '../../../core/services/shipment-method.service';
 import { TransactionTypeService } from '../../../core/services/transaction-type.service';
 import { TranslateMePipe } from '../../../shared/pipes/translate-me';
@@ -91,6 +92,7 @@ export class ListApplicationsComponent implements OnInit, OnDestroy {
     public _printService: PrintService,
     public _authService: AuthService,
     public _depositService: DepositService,
+    public _priceListService: PriceListService,
     public _feArService: FeArService
   ) {
     this.integracionesForm = this.fb.group({
@@ -119,6 +121,7 @@ export class ListApplicationsComponent implements OnInit, OnDestroy {
         primaryColor: ['#8F3F22'],
         backgroundColor: ['#E9EFE3'],
         transactionType: [null],
+        priceList: [null],
         logo: [''],
         cover: [''],
         name: [''],
@@ -381,6 +384,7 @@ export class ListApplicationsComponent implements OnInit, OnDestroy {
         primaryColor: catalog?.primaryColor || '#8F3F22',
         backgroundColor: catalog?.backgroundColor || '#E9EFE3',
         transactionType: catalog?.transactionType ?? null,
+        priceList: catalog?.priceList ?? null,
         logo: catalog?.logo ?? '',
         cover: catalog?.cover ?? '',
         name: catalog?.name ?? '',
