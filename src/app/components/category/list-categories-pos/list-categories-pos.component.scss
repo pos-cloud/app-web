@@ -26,12 +26,14 @@ app-list-categories-pos {
   .icategory {
     color: white;
     width: 120px;
-    height: 160px;
+    min-height: 160px;
+    height: auto;
     margin: 4px;
     float: left;
     text-align: center;
     cursor: pointer;
     position: relative;
+    overflow: hidden;
   }
 
   .icategory:hover {
@@ -42,6 +44,10 @@ app-list-categories-pos {
     color: black;
     font-size: 17px;
     width: 100%;
+    white-space: normal;
+    overflow: hidden;
+    word-break: break-word;
+    line-height: 1.2;
   }
 
   .no-categories-message {
@@ -68,7 +74,8 @@ app-list-categories-pos {
 
     .icategory {
       width: 110px;
-      height: 130px;
+      min-height: 130px;
+      height: auto;
       img {
         width: 90px;
         height: 90px;
