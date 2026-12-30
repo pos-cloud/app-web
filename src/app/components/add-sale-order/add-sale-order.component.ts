@@ -2989,6 +2989,15 @@ export class AddSaleOrderComponent {
     }
   }
 
+  onChangeStateClick(state: string): void {
+    if (this.transaction?.state?.toString() === state) {
+      this.close();
+      return;
+    }
+
+    this.changeTransactionState(state);
+  }
+
   async changeTransactionState(state: string): Promise<void> {
     try {
       this.loading = true;

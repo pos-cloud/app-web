@@ -91,6 +91,14 @@ function movementWithPicture(picture: string | undefined | null): MovementOfArti
   return movement;
 }
 
+function allowedChangeStatesButton(): string {
+  const start = TEMPLATE.indexOf('*ngFor="let state of allowedChangeStates"');
+  const buttonStart = TEMPLATE.lastIndexOf('<button', start);
+  const buttonEnd = TEMPLATE.indexOf('</button>', start);
+
+  return TEMPLATE.slice(buttonStart, buttonEnd);
+}
+
 describe('AddSaleOrderComponent ticket de líneas', () => {
   describe('plantilla', () => {
     it('el encabezado de la tabla de líneas es Precio y no Monto', () => {
@@ -130,6 +138,21 @@ describe('AddSaleOrderComponent ticket de líneas', () => {
     it('los botones del ticket están en ticket-footer', () => {
       expect(TEMPLATE).toContain('class="ticket-footer"');
       expect(TEMPLATE).toContain('btn-large');
+    });
+
+    it('el botón de allowedChangeStates solo se deshabilita por loading', () => {
+      const button = allowedChangeStatesButton();
+
+      expect(button).toContain('[disabled]="loading"');
+      expect(button).not.toContain('[disabled]="loading || transaction?.state?.toString() === state"');
+      expect(TEMPLATE).not.toContain('[disabled]="loading || transaction?.state?.toString() === state"');
+    });
+
+    it('el click del botón de allowedChangeStates llama onChangeStateClick(state)', () => {
+      const button = allowedChangeStatesButton();
+
+      expect(button).toContain('(click)="!loading ? onChangeStateClick(state) : $event.stopPropagation()"');
+      expect(button).not.toContain('changeTransactionState(state)');
     });
   });
 
@@ -177,6 +200,20 @@ describe('AddSaleOrderComponent ticket de líneas', () => {
 
       expect(mobileRule).toContain('.catalog-container');
       expect(mobileRule).not.toContain('.col-md-7');
+    });
+
+    it('en móvil el ticket y el catálogo ocupan el 100%', () => {
+      const mobileRule = extractRule(STYLES, '@media (max-width: 767px)');
+      const tableContainerRule = extractRule(mobileRule, '.table-container {');
+      const catalogStart = mobileRule.indexOf('.catalog-container,');
+      const catalogRule = mobileRule.slice(catalogStart, mobileRule.indexOf('}', catalogStart) + 1);
+
+      expect(tableContainerRule).toMatch(/flex:\s*0 0 100%/);
+      expect(tableContainerRule).toMatch(/width:\s*100%/);
+      expect(tableContainerRule).toMatch(/max-width:\s*100%/);
+      expect(catalogRule).toMatch(/flex:\s*0 0 100%/);
+      expect(catalogRule).toMatch(/width:\s*100%/);
+      expect(catalogRule).toMatch(/max-width:\s*100%/);
     });
 
     it('el SCSS ya no fija alturas con 48vh ni 46vh', () => {
@@ -244,6 +281,36 @@ describe('AddSaleOrderComponent ticket de líneas', () => {
       component.onLineArticlePictureError(movement);
 
       expect(component.hasLineArticlePicture(movement)).toBe(false);
+    });
+  });
+
+  describe('onChangeStateClick', () => {
+    it('si el estado es el de la transacción, llama close() y no changeTransactionState ni updateTransaction', () => {
+      const component = createComponent();
+      component.transaction = { state: 'Pendiente' } as any;
+      const closeSpy = jest.spyOn(component, 'close').mockResolvedValue(undefined);
+      const changeSpy = jest.spyOn(component, 'changeTransactionState').mockResolvedValue(undefined);
+      const updateSpy = jest.spyOn(component, 'updateTransaction').mockResolvedValue({} as any);
+
+      component.onChangeStateClick('Pendiente');
+
+      expect(closeSpy).toHaveBeenCalledWith();
+      expect(changeSpy).not.toHaveBeenCalled();
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+
+    it('si el estado es distinto, llama changeTransactionState', () => {
+      const component = createComponent();
+      component.transaction = { state: 'Pendiente' } as any;
+      const closeSpy = jest.spyOn(component, 'close').mockResolvedValue(undefined);
+      const changeSpy = jest.spyOn(component, 'changeTransactionState').mockResolvedValue(undefined);
+      const updateSpy = jest.spyOn(component, 'updateTransaction').mockResolvedValue({} as any);
+
+      component.onChangeStateClick('Cerrado');
+
+      expect(changeSpy).toHaveBeenCalledWith('Cerrado');
+      expect(closeSpy).not.toHaveBeenCalled();
+      expect(updateSpy).not.toHaveBeenCalled();
     });
   });
 });

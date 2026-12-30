@@ -400,8 +400,8 @@
                 *ngFor="let state of allowedChangeStates"
                 type="button"
                 class="btn btn-outline-primary pos-pending-btn"
-                (click)="!loading ? changeTransactionState(state) : $event.stopPropagation()"
-                [disabled]="loading || transaction?.state?.toString() === state"
+                (click)="!loading ? onChangeStateClick(state) : $event.stopPropagation()"
+                [disabled]="loading"
                 [ngbTooltip]="state"
                 placement="left"
               >
