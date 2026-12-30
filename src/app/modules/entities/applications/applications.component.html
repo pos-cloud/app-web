@@ -1,5 +1,5 @@
 <section class="container-fluid">
-  <div class="card">
+  <div class="card applications-card">
     <div class="card-header">
       <span class="fw-bold">{{ title }}</span>
       <div class="pull-right">
@@ -23,112 +23,101 @@
           <!-- Panel Tienda Nube -->
           <ngb-panel id="Tienda Nube">
             <ng-template ngbPanelTitle>
-              <div class="row align-items-center">
-                <div class="col-auto pr-0">
-                  <img
-                    src="../../../../assets/img/tiendanube-logo.png"
-                    alt="TiendaNube"
-                    class="img-fluid"
-                    style="max-height: 30px"
-                  />
-                </div>
-                <div>
-                  <p class="mb-0 h5 text-dark">Tienda Nube</p>
-                </div>
+              <div class="app-panel-title">
+                <img src="../../../../assets/img/tiendanube-logo.png" alt="TiendaNube" class="app-panel-logo" />
+                <p class="app-panel-name">Tienda Nube</p>
               </div>
             </ng-template>
             <ng-template ngbPanelContent>
               <div formGroupName="tiendaNube" class="row">
-                <div class="row">
-                  <div class="form-group col-md-3">
-                    <label for="userId" class="control-label">Usuario Id:</label>
-                    <input
-                      formControlName="userId"
-                      type="number"
-                      class="form-control"
-                      name="userId"
-                      id="userId"
-                      [focus]="focusEvent"
-                    />
-                  </div>
-                  <div class="form-group col-md-3">
-                    <label for="token" class="control-label">Token:</label>
-                    <input
-                      type="text"
-                      class="form-control"
-                      formControlName="token"
-                      name="token"
-                      id="token"
-                      [focus]="focusEvent"
-                    />
-                  </div>
+                <div class="form-group col-md-3">
+                  <label for="userId" class="control-label">Usuario Id:</label>
+                  <input
+                    formControlName="userId"
+                    type="number"
+                    class="form-control"
+                    name="userId"
+                    id="userId"
+                    [focus]="focusEvent"
+                  />
+                </div>
+                <div class="form-group col-md-3">
+                  <label for="token" class="control-label">Token:</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    formControlName="token"
+                    name="token"
+                    id="token"
+                    [focus]="focusEvent"
+                  />
+                </div>
 
-                  <div class="form-group col-md-3">
-                    <label class="control-label">{{ 'transaction-type' | translate | capitalize }}:</label>
-                    <app-typeahead-dropdown
-                      [control]="integracionesForm.get('tiendaNube.transactionType')"
-                      [service]="_transactionTypeService"
-                      [keyField]="'_id'"
-                      [displayField]="'name'"
-                    ></app-typeahead-dropdown>
-                  </div>
+                <div class="form-group col-md-3">
+                  <label class="control-label">{{ 'transaction-type' | translate | capitalize }}:</label>
+                  <app-typeahead-dropdown
+                    [control]="integracionesForm.get('tiendaNube.transactionType')"
+                    [service]="_transactionTypeService"
+                    [keyField]="'_id'"
+                    [displayField]="'name'"
+                  ></app-typeahead-dropdown>
+                </div>
 
-                  <div class="form-group col-md-3">
-                    <label class="control-label">{{ 'shipment-method' | translate | capitalize }}:</label>
-                    <app-typeahead-dropdown
-                      [control]="integracionesForm.get('tiendaNube.shipmentMethod')"
-                      [service]="_shipmentMethodService"
-                      [keyField]="'_id'"
-                      [displayField]="'name'"
-                    ></app-typeahead-dropdown>
-                  </div>
+                <div class="form-group col-md-3">
+                  <label class="control-label">{{ 'shipment-method' | translate | capitalize }}:</label>
+                  <app-typeahead-dropdown
+                    [control]="integracionesForm.get('tiendaNube.shipmentMethod')"
+                    [service]="_shipmentMethodService"
+                    [keyField]="'_id'"
+                    [displayField]="'name'"
+                  ></app-typeahead-dropdown>
+                </div>
 
-                  <div class="form-group col-md-3">
-                    <label class="control-label">{{ 'paymentMethodEcommerce' | translate | capitalize }}:</label>
-                    <app-typeahead-dropdown
-                      [control]="integracionesForm.get('tiendaNube.paymentMethod')"
-                      [service]="_paymentMethodService"
-                      [keyField]="'_id'"
-                      [displayField]="'name'"
-                    ></app-typeahead-dropdown>
-                  </div>
+                <div class="form-group col-md-3">
+                  <label class="control-label">{{ 'paymentMethodEcommerce' | translate | capitalize }}:</label>
+                  <app-typeahead-dropdown
+                    [control]="integracionesForm.get('tiendaNube.paymentMethod')"
+                    [service]="_paymentMethodService"
+                    [keyField]="'_id'"
+                    [displayField]="'name'"
+                  ></app-typeahead-dropdown>
+                </div>
 
-                  <div class="form-group col-md-3">
-                    <label class="control-label">{{ 'client' | translate | capitalize }}:</label>
-                    <app-typeahead-dropdown
-                      [control]="integracionesForm.get('tiendaNube.company')"
-                      [service]="_companyService"
-                      [keyField]="'_id'"
-                      [displayField]="'name'"
-                    ></app-typeahead-dropdown>
-                  </div>
+                <div class="form-group col-md-3">
+                  <label class="control-label">{{ 'client' | translate | capitalize }}:</label>
+                  <app-typeahead-dropdown
+                    [control]="integracionesForm.get('tiendaNube.company')"
+                    [service]="_companyService"
+                    [keyField]="'_id'"
+                    [displayField]="'name'"
+                  ></app-typeahead-dropdown>
+                </div>
 
-                  <div class="form-group col-md-3">
-                    <label class="control-label">{{ 'article' | translate | capitalize }}:</label>
-                    <app-typeahead-dropdown
-                      [control]="integracionesForm.get('tiendaNube.article')"
-                      [service]="_articleService"
-                      [keyField]="'_id'"
-                      [displayField]="'description'"
-                    ></app-typeahead-dropdown>
-                  </div>
-                  <div class="form-group col-md-3">
-                    <label class="control-label">{{ 'deposit' | translate | capitalize }}:</label>
-                    <app-typeahead-dropdown
-                      [control]="integracionesForm.get('tiendaNube.deposit')"
-                      [service]="_depositService"
-                      [keyField]="'_id'"
-                      [displayField]="'name'"
-                    ></app-typeahead-dropdown>
-                  </div>
-                  <div class="form-group col-md-3">
-                    <label class="control-label">Verificar webhook:</label> <br />
-                    <button class="btn btn-primary" [disabled]="loading" (click)="generateWebhook()">
-                      <i class="fa" [ngClass]="{ '': !loading, 'fa-spinner fa-spin': loading }"></i>
-                      <span *ngIf="!loading">Generar webhook</span>
-                      <span *ngIf="loading">Espere por favor</span>
-                    </button>
-                  </div>
+                <div class="form-group col-md-3">
+                  <label class="control-label">{{ 'article' | translate | capitalize }}:</label>
+                  <app-typeahead-dropdown
+                    [control]="integracionesForm.get('tiendaNube.article')"
+                    [service]="_articleService"
+                    [keyField]="'_id'"
+                    [displayField]="'description'"
+                  ></app-typeahead-dropdown>
+                </div>
+                <div class="form-group col-md-3">
+                  <label class="control-label">{{ 'deposit' | translate | capitalize }}:</label>
+                  <app-typeahead-dropdown
+                    [control]="integracionesForm.get('tiendaNube.deposit')"
+                    [service]="_depositService"
+                    [keyField]="'_id'"
+                    [displayField]="'name'"
+                  ></app-typeahead-dropdown>
+                </div>
+                <div class="form-group col-md-3">
+                  <label class="control-label">Verificar webhook:</label>
+                  <button class="btn btn-primary d-block" [disabled]="loading" (click)="generateWebhook()">
+                    <i class="fa" [ngClass]="{ '': !loading, 'fa-spinner fa-spin': loading }"></i>
+                    <span *ngIf="!loading">Generar webhook</span>
+                    <span *ngIf="loading">Espere por favor</span>
+                  </button>
                 </div>
               </div>
             </ng-template>
@@ -137,22 +126,13 @@
           <!-- Panel Carta Digital -->
           <ngb-panel id="Carta Digital">
             <ng-template ngbPanelTitle>
-              <div class="row align-items-center">
-                <div class="col-auto pr-0">
-                  <img
-                    src="../../../../assets/img/cartadigital.png"
-                    alt="Carta Digital"
-                    class="img-fluid"
-                    style="max-height: 30px"
-                  />
-                </div>
-                <div>
-                  <p class="mb-0 h5 text-dark">Carta Digital</p>
-                </div>
+              <div class="app-panel-title">
+                <img src="../../../../assets/img/cartadigital.png" alt="Carta Digital" class="app-panel-logo" />
+                <p class="app-panel-name">Carta Digital</p>
               </div>
             </ng-template>
             <ng-template ngbPanelContent>
-              <div formGroupName="menu" class="row">
+              <div formGroupName="menu">
                 <div class="row">
                   <div class="form-group col-md-3">
                     <label for="portain" class="control-label">Portada:</label>
@@ -169,17 +149,18 @@
                     />
                   </div>
                   <div class="form-group col-md-3">
-                    <button class="btn btn-primary pull-right" [disabled]="loading" (click)="printQr()">
-                      <i [ngClass]="{ save: !loading, 'spinner spin': loading }"></i>
+                    <label class="control-label app-qr-label d-none d-md-block" aria-hidden="true">&nbsp;</label>
+                    <button class="btn btn-primary" [disabled]="loading" (click)="printQr()">
+                      <i class="fa mr-1" [ngClass]="{ 'fa-qrcode': !loading, 'fa-spinner fa-spin': loading }"></i>
                       <span *ngIf="!loading">Generar QR</span>
                       <span *ngIf="loading">Espere por favor</span>
                     </button>
                   </div>
+                </div>
 
-                  <div formGroupName="article" class="row offset-md-0">
-                    <div class="col-md-12 mt-3">
-                      <h5 class="m-0">Productos</h5>
-                    </div>
+                <div formGroupName="article" class="app-subgroup">
+                  <h5 class="app-subgroup-title">Productos</h5>
+                  <div class="row">
                     <div class="form-group col-md-2">
                       <label for="articleFont" class="control-label">Fuente:</label>
                       <input
@@ -190,7 +171,7 @@
                         id="articleFont"
                       />
                     </div>
-                    <div class="form-group col-md-2 mt-2">
+                    <div class="form-group col-md-2">
                       <label for="articleSize" class="control-label">Tamaño:</label>
                       <input
                         type="text"
@@ -200,7 +181,7 @@
                         id="articleSize"
                       />
                     </div>
-                    <div class="form-group col-md-2 mt-2">
+                    <div class="form-group col-md-2">
                       <label for="articleColor" class="control-label">Color:</label>
                       <input
                         type="text"
@@ -210,7 +191,7 @@
                         id="articleColor"
                       />
                     </div>
-                    <div class="form-group col-md-2 mt-2">
+                    <div class="form-group col-md-2">
                       <label for="articleStyle" class="control-label">Estilo:</label>
                       <input
                         type="text"
@@ -220,7 +201,7 @@
                         id="articleStyle"
                       />
                     </div>
-                    <div class="form-group col-md-2 mt-2">
+                    <div class="form-group col-md-2">
                       <label for="articleWeight" class="control-label">Grosor de la fuente:</label>
                       <input
                         type="text"
@@ -231,11 +212,11 @@
                       />
                     </div>
                   </div>
+                </div>
 
-                  <div formGroupName="category" class="row offset-md-0">
-                    <div class="col-md-12 mt-3">
-                      <h5 class="m-0">Categoría</h5>
-                    </div>
+                <div formGroupName="category" class="app-subgroup">
+                  <h5 class="app-subgroup-title">Categoría</h5>
+                  <div class="row">
                     <div class="form-group col-md-2">
                       <label for="categoryFont" class="control-label">Fuente:</label>
                       <input
@@ -287,10 +268,11 @@
                       />
                     </div>
                   </div>
-                  <div formGroupName="price" class="row offset-md-0">
-                    <div class="col-md-12 mt-3">
-                      <h5 class="m-0">Precio</h5>
-                    </div>
+                </div>
+
+                <div formGroupName="price" class="app-subgroup">
+                  <h5 class="app-subgroup-title">Precio</h5>
+                  <div class="row">
                     <div class="form-group col-md-2">
                       <label for="priceFont" class="control-label">Fuente:</label>
                       <input type="text" class="form-control" formControlName="font" name="priceFont" id="priceFont" />
@@ -330,10 +312,11 @@
                       />
                     </div>
                   </div>
-                  <div formGroupName="observation" class="row offset-md-0">
-                    <div class="col-md-12 mt-3">
-                      <h5 class="m-0">Observación</h5>
-                    </div>
+                </div>
+
+                <div formGroupName="observation" class="app-subgroup">
+                  <h5 class="app-subgroup-title">Observación</h5>
+                  <div class="row">
                     <div class="form-group col-md-2">
                       <label for="observationFont" class="control-label">Fuente:</label>
                       <input
@@ -393,105 +376,94 @@
           <!-- Panel WooCommerce -->
           <ngb-panel id="WooCommerce">
             <ng-template ngbPanelTitle>
-              <div class="row align-items-center">
-                <div class="col-auto pr-0">
-                  <img
-                    src="../../../../assets/img/woo-logo.png"
-                    alt="WooCommerce"
-                    class="img-fluid"
-                    style="max-height: 30px"
-                  />
-                </div>
-                <div>
-                  <p class="mb-0 h5 text-dark">WooCommerce</p>
-                </div>
+              <div class="app-panel-title">
+                <img src="../../../../assets/img/woo-logo.png" alt="WooCommerce" class="app-panel-logo" />
+                <p class="app-panel-name">WooCommerce</p>
               </div>
             </ng-template>
             <ng-template ngbPanelContent>
               <div formGroupName="wooCommerce" class="row">
-                <div class="row">
-                  <div class="form-group col-md-3">
-                    <label for="key" class="control-label">Consumer key:</label>
-                    <input
-                      formControlName="key"
-                      type="text"
-                      class="form-control"
-                      name="key"
-                      id="key"
-                      [focus]="focusEvent"
-                    />
-                  </div>
-                  <div class="form-group col-md-3">
-                    <label for="secret" class="control-label">Consumer secret:</label>
-                    <input
-                      type="text"
-                      class="form-control"
-                      formControlName="secret"
-                      name="secret"
-                      id="secret"
-                      [focus]="focusEvent"
-                    />
-                  </div>
-                  <div class="form-group col-md-3">
-                    <label for="url" class="control-label">URL:</label>
-                    <input
-                      type="text"
-                      class="form-control"
-                      formControlName="url"
-                      name="url"
-                      id="url"
-                      [focus]="focusEvent"
-                    />
-                  </div>
-                  <div class="form-group col-md-3">
-                    <label class="control-label">{{ 'transaction-type' | translate | capitalize }}:</label>
-                    <app-typeahead-dropdown
-                      [control]="integracionesForm.get('wooCommerce.transactionType')"
-                      [service]="_transactionTypeService"
-                      [keyField]="'_id'"
-                      [displayField]="'name'"
-                    ></app-typeahead-dropdown>
-                  </div>
+                <div class="form-group col-md-3">
+                  <label for="key" class="control-label">Consumer key:</label>
+                  <input
+                    formControlName="key"
+                    type="text"
+                    class="form-control"
+                    name="key"
+                    id="key"
+                    [focus]="focusEvent"
+                  />
+                </div>
+                <div class="form-group col-md-3">
+                  <label for="secret" class="control-label">Consumer secret:</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    formControlName="secret"
+                    name="secret"
+                    id="secret"
+                    [focus]="focusEvent"
+                  />
+                </div>
+                <div class="form-group col-md-3">
+                  <label for="url" class="control-label">URL:</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    formControlName="url"
+                    name="url"
+                    id="url"
+                    [focus]="focusEvent"
+                  />
+                </div>
+                <div class="form-group col-md-3">
+                  <label class="control-label">{{ 'transaction-type' | translate | capitalize }}:</label>
+                  <app-typeahead-dropdown
+                    [control]="integracionesForm.get('wooCommerce.transactionType')"
+                    [service]="_transactionTypeService"
+                    [keyField]="'_id'"
+                    [displayField]="'name'"
+                  ></app-typeahead-dropdown>
+                </div>
 
-                  <div class="form-group col-md-3">
-                    <label class="control-label">{{ 'shipment-method' | translate | capitalize }}:</label>
-                    <app-typeahead-dropdown
-                      [control]="integracionesForm.get('wooCommerce.shipmentMethod')"
-                      [service]="_shipmentMethodService"
-                      [keyField]="'_id'"
-                      [displayField]="'name'"
-                    ></app-typeahead-dropdown>
-                  </div>
+                <div class="form-group col-md-3">
+                  <label class="control-label">{{ 'shipment-method' | translate | capitalize }}:</label>
+                  <app-typeahead-dropdown
+                    [control]="integracionesForm.get('wooCommerce.shipmentMethod')"
+                    [service]="_shipmentMethodService"
+                    [keyField]="'_id'"
+                    [displayField]="'name'"
+                  ></app-typeahead-dropdown>
+                </div>
 
-                  <div class="form-group col-md-3">
-                    <label class="control-label">{{ 'paymentMethodEcommerce' | translate | capitalize }}:</label>
-                    <app-typeahead-dropdown
-                      [control]="integracionesForm.get('wooCommerce.paymentMethod')"
-                      [service]="_paymentMethodService"
-                      [keyField]="'_id'"
-                      [displayField]="'name'"
-                    ></app-typeahead-dropdown>
-                  </div>
+                <div class="form-group col-md-3">
+                  <label class="control-label">{{ 'paymentMethodEcommerce' | translate | capitalize }}:</label>
+                  <app-typeahead-dropdown
+                    [control]="integracionesForm.get('wooCommerce.paymentMethod')"
+                    [service]="_paymentMethodService"
+                    [keyField]="'_id'"
+                    [displayField]="'name'"
+                  ></app-typeahead-dropdown>
+                </div>
 
-                  <div class="form-group col-md-3">
-                    <label class="control-label">{{ 'client' | translate | capitalize }}:</label>
-                    <app-typeahead-dropdown
-                      [control]="integracionesForm.get('wooCommerce.company')"
-                      [service]="_companyService"
-                      [keyField]="'_id'"
-                      [displayField]="'name'"
-                    ></app-typeahead-dropdown>
-                  </div>
+                <div class="form-group col-md-3">
+                  <label class="control-label">{{ 'client' | translate | capitalize }}:</label>
+                  <app-typeahead-dropdown
+                    [control]="integracionesForm.get('wooCommerce.company')"
+                    [service]="_companyService"
+                    [keyField]="'_id'"
+                    [displayField]="'name'"
+                  ></app-typeahead-dropdown>
+                </div>
 
-                  <div class="form-group col-md-3">
-                    <label class="control-label">{{ 'article' | translate | capitalize }}:</label>
-                    <app-typeahead-dropdown
-                      [control]="integracionesForm.get('wooCommerce.article')"
-                      [service]="_articleService"
-                      [keyField]="'_id'"
-                      [displayField]="'description'"
-                    ></app-typeahead-dropdown>
-                  </div>
+                <div class="form-group col-md-3">
+                  <label class="control-label">{{ 'article' | translate | capitalize }}:</label>
+                  <app-typeahead-dropdown
+                    [control]="integracionesForm.get('wooCommerce.article')"
+                    [service]="_articleService"
+                    [keyField]="'_id'"
+                    [displayField]="'description'"
+                  ></app-typeahead-dropdown>
                 </div>
               </div>
             </ng-template>
@@ -500,13 +472,9 @@
           <!-- Panel Balanza Systel Cuora Max -->
           <ngb-panel id="Balanza">
             <ng-template ngbPanelTitle>
-              <div class="row align-items-center">
-                <div class="col-auto pr-0">
-                  <i class="fa fa-balance-scale text-dark" style="font-size: 1.5rem" aria-hidden="true"></i>
-                </div>
-                <div>
-                  <p class="mb-0 h5 text-dark">Balanza</p>
-                </div>
+              <div class="app-panel-title">
+                <i class="fa fa-balance-scale app-panel-icon" aria-hidden="true"></i>
+                <p class="app-panel-name">Balanza</p>
               </div>
             </ng-template>
             <ng-template ngbPanelContent>
@@ -538,13 +506,9 @@
           <!-- Panel Control de acceso (HikCentral) -->
           <ngb-panel id="ControlAcceso">
             <ng-template ngbPanelTitle>
-              <div class="row align-items-center">
-                <div class="col-auto pr-0">
-                  <i class="fa fa-id-card-o text-dark" style="font-size: 1.5rem" aria-hidden="true"></i>
-                </div>
-                <div>
-                  <p class="mb-0 h5 text-dark">Control de acceso</p>
-                </div>
+              <div class="app-panel-title">
+                <i class="fa fa-id-card-o app-panel-icon" aria-hidden="true"></i>
+                <p class="app-panel-name">Control de acceso</p>
               </div>
             </ng-template>
             <ng-template ngbPanelContent>
@@ -579,13 +543,9 @@
 
           <ngb-panel id="Catalogo">
             <ng-template ngbPanelTitle>
-              <div class="row align-items-center">
-                <div class="col-auto pr-0">
-                  <i class="fa fa-book text-dark" style="font-size: 1.5rem" aria-hidden="true"></i>
-                </div>
-                <div>
-                  <p class="mb-0 h5 text-dark">Catálogo</p>
-                </div>
+              <div class="app-panel-title">
+                <i class="fa fa-book app-panel-icon" aria-hidden="true"></i>
+                <p class="app-panel-name">Catálogo</p>
               </div>
             </ng-template>
             <ng-template ngbPanelContent>
@@ -677,13 +637,9 @@
 
           <ngb-panel id="Turnos">
             <ng-template ngbPanelTitle>
-              <div class="row align-items-center">
-                <div class="col-auto pr-0">
-                  <i class="fa fa-calendar-check-o text-dark" style="font-size: 1.5rem" aria-hidden="true"></i>
-                </div>
-                <div>
-                  <p class="mb-0 h5 text-dark">Turnos online</p>
-                </div>
+              <div class="app-panel-title">
+                <i class="fa fa-calendar-check-o app-panel-icon" aria-hidden="true"></i>
+                <p class="app-panel-name">Turnos online</p>
               </div>
             </ng-template>
             <ng-template ngbPanelContent>
@@ -860,13 +816,9 @@
 
           <ngb-panel id="FeAr">
             <ng-template ngbPanelTitle>
-              <div class="row align-items-center">
-                <div class="col-auto pr-0">
-                  <img src="../../../../assets/img/arca.png" alt="ARCA" class="img-fluid" style="max-height: 30px" />
-                </div>
-                <div>
-                  <p class="mb-0 h5 text-dark">Arca</p>
-                </div>
+              <div class="app-panel-title">
+                <img src="../../../../assets/img/arca.png" alt="ARCA" class="app-panel-logo" />
+                <p class="app-panel-name">Arca</p>
               </div>
             </ng-template>
             <ng-template ngbPanelContent>
@@ -999,19 +951,9 @@
 
           <ngb-panel id="Claude">
             <ng-template ngbPanelTitle>
-              <div class="row align-items-center">
-                <div class="col-auto pr-0">
-                  <img
-                    src="../../../../assets/img/claude.svg"
-                    alt="Claude"
-                    width="30"
-                    height="30"
-                    style="width: 30px; height: 30px"
-                  />
-                </div>
-                <div>
-                  <p class="mb-0 h5 text-dark">Claude</p>
-                </div>
+              <div class="app-panel-title">
+                <img src="../../../../assets/img/claude.svg" alt="Claude" class="app-panel-logo" />
+                <p class="app-panel-name">Claude</p>
               </div>
             </ng-template>
             <ng-template ngbPanelContent>

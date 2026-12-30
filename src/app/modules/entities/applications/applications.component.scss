@@ -6,8 +6,11 @@
 }
 
 app-applications {
-  .card {
-    min-height: unset !important;
+  display: block;
+  max-width: 100%;
+
+  .applications-card {
+    min-height: calc(100vh - 120px);
     max-height: calc(100vh - 120px);
     border: 0px !important;
     box-shadow:
@@ -15,12 +18,138 @@ app-applications {
       0 2px 10px 0 rgba(0, 0, 0, 0.12);
   }
 
+  .applications-card .form-group > .control-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-weight: 500;
+    color: #334155;
+  }
+
+  .app-panel-title {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+  }
+
+  .app-panel-logo {
+    display: block;
+    max-height: 30px;
+    max-width: 120px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
+  .app-panel-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: #334155;
+    flex-shrink: 0;
+  }
+
+  .app-panel-name {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #334155;
+  }
+
+  .app-subgroup {
+    margin-top: 0.5rem;
+  }
+
+  .app-subgroup-title {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  .app-qr-label {
+    visibility: hidden;
+  }
+
+  .app-accordion {
+    border: 1px solid #dee2e6;
+    border-radius: 0.25rem;
+    background: #fff;
+
+    > .card {
+      min-height: unset !important;
+      max-height: none !important;
+      border: 0 !important;
+      border-bottom: 1px solid #dee2e6 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      overflow: visible;
+      background: #fff;
+    }
+
+    > .card:last-of-type {
+      border-bottom: 0 !important;
+    }
+
+    > .card > .card-header {
+      padding: 0;
+      margin-bottom: 0;
+      background-color: #f8f9fa !important;
+      border-bottom: 0;
+      cursor: pointer;
+    }
+
+    > .card > .card-header .btn {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      padding: 0.7rem 1rem;
+      background-color: transparent;
+      border: 0;
+      border-radius: 0;
+      color: #334155;
+      text-align: left;
+      text-decoration: none;
+      white-space: normal;
+      box-shadow: none;
+    }
+
+    > .card > .card-header .btn:hover,
+    > .card > .card-header .btn:focus {
+      color: #0f172a;
+      text-decoration: none;
+      background-color: #f3f6fb;
+    }
+
+    > .card > .card-header .btn i {
+      margin-right: 0;
+    }
+
+    > .card > [role='tabpanel'] {
+      overflow: visible;
+    }
+
+    > .card > [role='tabpanel'] > .card-body {
+      padding: 1rem 1.15rem 1.15rem;
+      background: #fff;
+      border-top: 1px solid #e6ebf3;
+    }
+  }
+
   .arca-panel-content {
     max-width: 100%;
   }
 
   .arca-table-wrap {
-    min-width: 520px;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .arca-entries-table {
@@ -142,6 +271,18 @@ app-applications {
         box-shadow: none;
         transform: none;
       }
+    }
+  }
+}
+
+@media (max-width: 767.98px) {
+  app-applications {
+    .app-qr-label {
+      display: none;
+    }
+
+    .app-accordion > .card > .card-header .btn {
+      padding: 0.65rem 0.85rem;
     }
   }
 }
