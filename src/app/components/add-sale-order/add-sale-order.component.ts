@@ -3499,37 +3499,42 @@ export class AddSaleOrderComponent {
 
   changePriceList() {
     const modalRef = this._modalService.open(SelectPriceListComponent);
-    modalRef.result.then(async (result) => {
-      if (result && 'priceList' in result) {
-        if (this.transaction) {
-          if (!result.priceList) {
-            this.explicitNoPriceList = true;
-            this.transaction.priceList = null;
-            this.newPriceList = null;
-          } else {
-            this.explicitNoPriceList = false;
-            const fullPriceList = await this.getPriceList(result.priceList._id);
-            const selectedPriceList = fullPriceList ?? result.priceList;
-            if (!this.transaction.priceList) {
-              this.transaction.priceList = selectedPriceList;
-              this.newPriceList = selectedPriceList;
+    modalRef.componentInstance.currentPriceList = this.explicitNoPriceList ? null : this.transaction?.priceList || null;
+    modalRef.result
+      .then(async (result) => {
+        if (result && typeof result === 'object' && 'priceList' in result) {
+          if (this.transaction) {
+            if (!result.priceList) {
+              this.explicitNoPriceList = true;
+              this.transaction.priceList = null;
+              this.newPriceList = null;
             } else {
-              if (!this.priceList) {
-                this.priceList = this.transaction.priceList;
+              this.explicitNoPriceList = false;
+              const fullPriceList = await this.getPriceList(result.priceList._id);
+              const selectedPriceList = fullPriceList ?? result.priceList;
+              if (!this.transaction.priceList) {
+                this.transaction.priceList = selectedPriceList;
+                this.newPriceList = selectedPriceList;
+              } else {
+                if (!this.priceList) {
+                  this.priceList = this.transaction.priceList;
+                }
+                this.transaction.priceList = selectedPriceList;
+                this.newPriceList = selectedPriceList;
               }
-              this.transaction.priceList = selectedPriceList;
-              this.newPriceList = selectedPriceList;
             }
+            await this.updateTransaction().then(async (transaction) => {
+              if (transaction) {
+                this.transaction = transaction;
+                this.updatePrices();
+              }
+            });
           }
-          await this.updateTransaction().then(async (transaction) => {
-            if (transaction) {
-              this.transaction = transaction;
-              this.updatePrices();
-            }
-          });
         }
-      }
-    });
+      })
+      .catch(() => {
+        // Modal cerrado sin cambios
+      });
   }
 
   /**

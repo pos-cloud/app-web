@@ -17,6 +17,7 @@ export class SelectPriceListComponent implements OnInit, OnDestroy {
   public priceListForm: UntypedFormGroup;
   public priceLists: PriceList[] = [];
   public priceListSelected: PriceList | null = null;
+  public currentPriceList: PriceList | string | null = null;
   public alertMessage = '';
   public loading = false;
   private destroy$ = new Subject<void>();
@@ -54,22 +55,49 @@ export class SelectPriceListComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (result) => {
-          if (result) {
+          if (Array.isArray(result)) {
             this.priceLists = result;
-            if (this.priceLists.length > 0) {
-              this.priceListSelected = this.priceLists[0];
-              this.priceListForm.patchValue({ priceList: this.priceListSelected._id });
+            this.restoreCurrentPriceList();
+            if (this.priceLists.length === 0) {
+              this.showMessage('No se encontraron listas de precios.', 'info', false);
             }
           } else {
-            this.showMessage('No se encontraron listas de precios.', 'info', false);
+            this.restoreCurrentPriceList();
+            if (!result) {
+              this.showMessage('No se encontraron listas de precios.', 'info', false);
+            } else {
+              this.showMessage(result._body || 'Error al cargar las listas de precios.', 'danger', false);
+            }
           }
           this.loading = false;
         },
         error: (error) => {
+          this.restoreCurrentPriceList();
           this.showMessage(error._body || 'Error al cargar las listas de precios.', 'danger', false);
           this.loading = false;
         },
       });
+  }
+
+  private restoreCurrentPriceList(): void {
+    const current = this.currentPriceList;
+    if (!current) {
+      this.priceListSelected = null;
+      this.priceListForm.patchValue({ priceList: null });
+      return;
+    }
+
+    const currentId = typeof current === 'string' ? current : current._id;
+    const listed = this.priceLists.find((priceList) => priceList._id === currentId);
+
+    if (listed) {
+      this.priceListSelected = listed;
+      this.priceListForm.patchValue({ priceList: listed._id });
+      return;
+    }
+
+    this.priceListSelected = typeof current === 'string' ? ({ _id: current } as PriceList) : current;
+    this.priceListForm.patchValue({ priceList: currentId });
   }
 
   public onPriceListChange(event: Event): void {
