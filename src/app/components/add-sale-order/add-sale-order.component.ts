@@ -110,6 +110,7 @@ export class AddSaleOrderComponent {
   printers: Printer[];
   currencies: Currency[];
   cancellationTypes: CancellationType[];
+  private failedLinePictures = new WeakSet<MovementOfArticle>();
   showButtonCancelation: boolean;
   showButtonInformCancellation: boolean;
   printerSelected: Printer;
@@ -262,6 +263,23 @@ export class AddSaleOrderComponent {
     this.relationTypes = new Array();
     this.currencies = new Array();
     this.cancellationTypes = new Array();
+  }
+
+  hasLineArticlePicture(movementOfArticle: MovementOfArticle): boolean {
+    if (!movementOfArticle?.article || this.failedLinePictures.has(movementOfArticle)) {
+      return false;
+    }
+    const picture = movementOfArticle.article.picture;
+    if (picture === undefined || picture === null || picture === '') {
+      return false;
+    }
+    return picture !== 'default.jpg' && !picture.includes('default.jpg');
+  }
+
+  onLineArticlePictureError(movementOfArticle: MovementOfArticle): void {
+    if (movementOfArticle) {
+      this.failedLinePictures.add(movementOfArticle);
+    }
   }
 
   private processParams(): void {

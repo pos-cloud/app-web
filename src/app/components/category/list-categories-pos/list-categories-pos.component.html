@@ -8,7 +8,7 @@
   </div>
 
   <!-- Contenido cuando no está cargando -->
-  <div class="row" *ngIf="areCategoriesVisible && !loading" class="categories-list">
+  <div class="row categories-list" *ngIf="areCategoriesVisible && !loading">
     <!-- Mostrar categorías filtradas -->
     <div *ngFor="let category of categoryFiltered | orderBy: orderTerm : propertyTerm">
       <div class="icategory" (click)="selectCategory(category)">

@@ -4,13 +4,38 @@ app-list-articles-pos {
   }
 
   .articles-list {
-    height: 70vh;
-    overflow: scroll;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    align-content: flex-start;
+    overflow: auto;
   }
 
   .pos-list-table {
-    max-height: 70vh;
-    overflow: auto;
+    table {
+      table-layout: fixed;
+      width: 100%;
+    }
+
+    .pos-list-code {
+      width: 120px;
+      white-space: nowrap;
+    }
+
+    .pos-list-description,
+    td.pos-list-description,
+    th.pos-list-description {
+      width: auto;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .pos-list-price {
+      width: 140px;
+      text-align: right;
+      white-space: nowrap;
+    }
   }
 
   .iarticle {
@@ -53,7 +78,8 @@ app-list-articles-pos {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 70vh;
+    flex: 1 1 auto;
+    min-height: 0;
     text-align: center;
 
     .text-center {
@@ -87,6 +113,11 @@ app-list-articles-pos {
 
   /* RESPONSIVE */
   @media (max-width: 767px) {
+    .articles-list {
+      flex: none;
+      overflow: visible;
+    }
+
     .iarticle {
       width: 110px;
       height: 130px;

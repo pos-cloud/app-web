@@ -1,28 +1,26 @@
 <section class="container-fluid" *ngIf="userType === 'pos'">
-  <div class="row" *ngIf="areArticlesVisible" class="articles-list">
+  <div class="row articles-list" *ngIf="areArticlesVisible">
     <!-- LIST MODE -->
     <div class="col-12" *ngIf="viewMode === 'list'">
       <div class="table-responsive pos-list-table">
         <table class="table table-sm table-hover mb-0">
           <thead>
             <tr>
-              <th style="width: 120px">Código</th>
-              <th style="width: 160px">Barcode</th>
-              <th>Descripción</th>
-              <th style="width: 140px" class="text-end" *ngIf="transaction?.type?.showPrices">Precio</th>
+              <th class="pos-list-code text-nowrap">Código</th>
+              <th class="pos-list-description">Descripción</th>
+              <th class="pos-list-price text-end text-nowrap" *ngIf="transaction?.type?.showPrices">Precio</th>
             </tr>
           </thead>
           <tbody>
             <tr *ngFor="let article of filteredArticles" class="pointer" (click)="getStructureForStock(article)">
-              <td class="text-nowrap">{{ article.code }}</td>
-              <td class="text-nowrap">{{ article.barcode || '-' }}</td>
-              <td>{{ article.description }}</td>
-              <td class="text-end text-nowrap" *ngIf="transaction?.type?.showPrices">
+              <td class="pos-list-code text-nowrap">{{ article.code }}</td>
+              <td class="pos-list-description ws-normal">{{ article.description }}</td>
+              <td class="pos-list-price text-end text-nowrap" *ngIf="transaction?.type?.showPrices">
                 {{ getListPrice(article) | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}
               </td>
             </tr>
             <tr *ngIf="filteredArticles.length === 0 && !loading">
-              <td [attr.colspan]="transaction?.type?.showPrices ? 4 : 3" class="text-center text-muted py-4">
+              <td [attr.colspan]="transaction?.type?.showPrices ? 3 : 2" class="text-center text-muted py-4">
                 No hay productos disponibles
               </td>
             </tr>

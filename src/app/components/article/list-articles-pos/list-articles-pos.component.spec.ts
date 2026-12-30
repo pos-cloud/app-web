@@ -9,6 +9,7 @@ import { Article } from '../article';
 import { ListArticlesPosComponent } from './list-articles-pos.component';
 
 const TEMPLATE = readFileSync(join(__dirname, 'list-articles-pos.component.html'), 'utf8');
+const STYLES = readFileSync(join(__dirname, 'list-articles-pos.component.scss'), 'utf8');
 const VIEW_MODES: Array<'list' | 'grid'> = ['list', 'grid'];
 
 const ARTICLE: Article = {
@@ -78,6 +79,60 @@ function generalSalePrice(discountCompany: number, discountCompanyGroup: number)
   return (
     ARTICLE.salePrice - (ARTICLE.salePrice * discountCompany) / 100 - (ARTICLE.salePrice * discountCompanyGroup) / 100
   );
+}
+
+function listTemplate(): string {
+  return TEMPLATE.split("viewMode === 'list'")[1].split("viewMode !== 'list'")[0];
+}
+
+function extractCells(markup: string, tag: 'th' | 'td'): string[] {
+  return [...markup.matchAll(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}>`, 'g'))].map((match) => match[0]);
+}
+
+function listHeaderCells(): string[] {
+  const thead = listTemplate().split('<thead>')[1].split('</thead>')[0];
+  return extractCells(thead, 'th');
+}
+
+function listBodyCells(): string[] {
+  const tbody = listTemplate().split('<tbody>')[1].split('</tbody>')[0];
+  const firstDataRow = tbody.split('<tr *ngFor')[1].split('</tr>')[0];
+  return extractCells(firstDataRow, 'td');
+}
+
+function extractRule(styles: string, selector: string): string {
+  const start = styles.indexOf(selector);
+  if (start < 0) {
+    return '';
+  }
+
+  const open = styles.indexOf('{', start);
+  let depth = 0;
+
+  for (let i = open; i < styles.length; i++) {
+    if (styles[i] === '{') {
+      depth++;
+    } else if (styles[i] === '}') {
+      depth--;
+      if (depth === 0) {
+        return styles.slice(start, i + 1);
+      }
+    }
+  }
+
+  return styles.slice(start);
+}
+
+function posListTableStyles(): string {
+  return extractRule(STYLES, '.pos-list-table');
+}
+
+function hasRightAlign(cell: string): boolean {
+  return cell.includes('text-end') || cell.includes('text-right') || /text-align\s*:\s*right/.test(cell);
+}
+
+function hasNowrap(cell: string): boolean {
+  return cell.includes('text-nowrap') || cell.includes('nowrap');
 }
 
 describe('ListArticlesPosComponent getListPrice', () => {
@@ -174,6 +229,94 @@ describe('ListArticlesPosComponent getListPrice', () => {
     it('el HTML no contiene PL: ni getRealPrice(article)', () => {
       expect(TEMPLATE).not.toContain('PL:');
       expect(TEMPLATE).not.toContain('getRealPrice(article)');
+    });
+
+    it('la plantilla de lista no contiene el encabezado Barcode ni article.barcode', () => {
+      const listTemplate = TEMPLATE.split("viewMode === 'list'")[1].split("viewMode !== 'list'")[0];
+
+      expect(listTemplate).not.toContain('Barcode');
+      expect(listTemplate).not.toContain('article.barcode');
+    });
+
+    it('la plantilla de lista sigue Código, Descripción y Precio / getListPrice', () => {
+      const listTemplate = TEMPLATE.split("viewMode === 'list'")[1].split("viewMode !== 'list'")[0];
+
+      expect(listTemplate).toContain('Código');
+      expect(listTemplate).toContain('Descripción');
+      expect(listTemplate).toContain('Precio');
+      expect(listTemplate).toContain('getListPrice(article)');
+    });
+
+    it('el colspan de la fila vacía es 3 con precios y 2 sin precios', () => {
+      const listTemplate = TEMPLATE.split("viewMode === 'list'")[1].split("viewMode !== 'list'")[0];
+
+      expect(listTemplate).toContain('showPrices ? 3 : 2');
+    });
+
+    it('en la lista, Precio es la última columna, después de Descripción', () => {
+      const headers = listHeaderCells();
+      const cells = listBodyCells();
+      const headerLabels = headers.map((header) => header.replace(/<[^>]+>/g, '').trim());
+
+      expect(headerLabels[headerLabels.length - 1]).toBe('Precio');
+      expect(headerLabels.indexOf('Descripción')).toBeLessThan(headerLabels.indexOf('Precio'));
+      expect(cells[cells.length - 1]).toContain('getListPrice(article)');
+      expect(cells.findIndex((cell) => cell.includes('article.description'))).toBeLessThan(
+        cells.findIndex((cell) => cell.includes('getListPrice(article)'))
+      );
+    });
+
+    it('th y td de Precio tienen alineación derecha y nowrap', () => {
+      const priceHeader = listHeaderCells().find((header) => header.includes('Precio'));
+      const priceCell = listBodyCells().find((cell) => cell.includes('getListPrice(article)'));
+
+      expect(priceHeader).toBeDefined();
+      expect(priceCell).toBeDefined();
+      expect(hasRightAlign(priceHeader as string)).toBe(true);
+      expect(hasNowrap(priceHeader as string)).toBe(true);
+      expect(hasRightAlign(priceCell as string)).toBe(true);
+      expect(hasNowrap(priceCell as string)).toBe(true);
+    });
+
+    it('td de Descripción tiene pos-list-description y/o ws-normal, sin text-nowrap', () => {
+      const descriptionCell = listBodyCells().find((cell) => cell.includes('article.description'));
+
+      expect(descriptionCell).toBeDefined();
+      expect(
+        (descriptionCell as string).includes('pos-list-description') ||
+          (descriptionCell as string).includes('ws-normal')
+      ).toBe(true);
+      expect(descriptionCell).not.toContain('text-nowrap');
+    });
+
+    it('el SCSS de .pos-list-table deja description en wrap y price alineado a la derecha sin wrap', () => {
+      const tableStyles = posListTableStyles();
+      const descriptionRule = tableStyles.match(/\.pos-list-description[\s\S]*?\{[\s\S]*?\}/);
+      const priceRule = tableStyles.match(/\.pos-list-price\s*\{[\s\S]*?\}/);
+
+      expect(tableStyles).toContain('.pos-list-table');
+      expect(descriptionRule).not.toBeNull();
+      expect(priceRule).not.toBeNull();
+      expect(descriptionRule?.[0]).toMatch(/white-space:\s*normal/);
+      expect(priceRule?.[0]).toMatch(/text-align:\s*right/);
+      expect(priceRule?.[0]).toMatch(/white-space:\s*nowrap/);
+    });
+
+    it('el SCSS ya no fija alturas con 70vh', () => {
+      expect(STYLES).not.toContain('70vh');
+    });
+
+    it('articles-list tiene overflow auto', () => {
+      const articlesListRule = extractRule(STYLES, '.articles-list');
+
+      expect(articlesListRule).toMatch(/overflow:\s*auto/);
+    });
+
+    it('pos-list-table no tiene max-height 70vh', () => {
+      const tableStyles = posListTableStyles();
+
+      expect(tableStyles).not.toMatch(/max-height:\s*70vh/);
+      expect(tableStyles).not.toContain('70vh');
     });
   });
 });

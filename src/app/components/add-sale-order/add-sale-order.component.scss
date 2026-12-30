@@ -1,4 +1,26 @@
 app-add-sale-order {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+
+  > section {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  app-header-transaction,
+  .container-message {
+    flex-shrink: 0;
+  }
+
   .container-message {
     background-color: white;
   }
@@ -14,15 +36,87 @@ app-add-sale-order {
   }
 
   .table-container {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 45%;
+    width: 45%;
+    max-width: 45%;
+    position: relative;
+    padding-right: 15px;
+    padding-left: 15px;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+
     .articles-container {
-      height: 44vh;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
       margin: 0px;
       padding: 0px;
       font-size: 15px;
+
+      table.line-items-table {
+        width: 100%;
+        table-layout: fixed;
+      }
+
+      .col-qty {
+        width: 90px;
+        text-align: center;
+        vertical-align: middle;
+      }
+
+      .col-desc {
+        width: auto;
+        vertical-align: middle;
+      }
+
+      .col-price,
+      .col-price div,
+      .col-price span {
+        white-space: nowrap !important;
+        word-wrap: normal !important;
+        overflow-wrap: normal !important;
+        word-break: keep-all !important;
+      }
+
+      .col-price {
+        width: 128px;
+        min-width: 128px;
+        text-align: right;
+        vertical-align: middle;
+      }
+
+      .line-qty-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+
+      .line-qty-thumb {
+        display: block;
+        width: 50px;
+        height: 50px;
+        object-fit: cover;
+      }
+
+      .col-qty--solo .line-qty-badge {
+        font-size: 80%;
+        min-width: 1.4rem;
+        padding: 0.28em 0.45em;
+        line-height: 1;
+      }
     }
     .row {
       margin: 0px;
       padding: 0px;
+    }
+
+    .ticket-footer {
+      flex-shrink: 0;
     }
   }
 
@@ -38,8 +132,82 @@ app-add-sale-order {
   }
 
   .container-transaction {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    align-items: stretch;
     margin-right: 0px;
     background-color: white;
+  }
+
+  .catalog-container {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 55%;
+    width: 55%;
+    max-width: 55%;
+    position: relative;
+    padding-right: 15px;
+    padding-left: 15px;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+
+    > .filterArticle {
+      flex-shrink: 0;
+    }
+
+    > .catalog-panel {
+      display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      margin-right: 0;
+      margin-left: 0;
+
+      > .col-md-12 {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+        max-width: 100%;
+      }
+    }
+
+    > .catalog-panel:has(app-list-articles-pos):not(:has(.articles-list)) {
+      flex: 0 0 auto;
+      height: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    > .catalog-panel:has(app-list-categories-pos):not(:has(.categories-list)):not(:has(.loading-container)) {
+      flex: 0 0 auto;
+      height: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+  }
+
+  app-list-articles-pos,
+  app-list-categories-pos {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+
+    > section {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
   }
 
   .container-fluid {
@@ -72,8 +240,9 @@ app-add-sale-order {
   }
 
   .btn-large {
-    height: 70px;
-    font-size: 20px;
+    height: 64px;
+    font-size: 18px;
+    padding: 8px 10px;
     font-weight: 400;
   }
 
@@ -137,22 +306,70 @@ app-add-sale-order {
 
   /* RESPONSIVE */
   @media (max-width: 767px) {
+    height: auto;
+    overflow: visible;
+
+    > section {
+      height: auto;
+      overflow: visible;
+    }
+
     .btn-large {
-      height: 50px;
+      height: 48px;
       font-size: 15px;
+      padding: 8px 10px;
       font-weight: 400;
     }
 
+    .table-container {
+      flex: 0 0 100%;
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      min-height: auto;
+      overflow: visible;
+
+      .articles-container {
+        flex: none;
+        overflow: visible;
+      }
+    }
+
     .container-transaction {
+      flex: none;
+      overflow: visible;
+      flex-wrap: wrap;
+
       .table-container {
         padding-right: 0px;
       }
-      .col-md-7,
+      .catalog-container,
       .col-md-11 {
+        flex: 0 0 100%;
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        overflow: visible;
         padding-right: 0px !important;
         .filterArticle {
           margin-right: 0px;
         }
+
+        > .catalog-panel {
+          flex: none;
+          overflow: visible;
+        }
+      }
+    }
+
+    app-list-articles-pos,
+    app-list-categories-pos {
+      height: auto;
+      overflow: visible;
+
+      > section {
+        height: auto;
+        overflow: visible;
       }
     }
   }

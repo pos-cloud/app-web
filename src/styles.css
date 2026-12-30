@@ -59,6 +59,22 @@ body.nav-sidebar-collapsed {
     padding-top 0.2s ease;
 }
 
+.app-main:has(app-add-sale-order) {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+@media (max-width: 767px) {
+  .app-main:has(app-add-sale-order) {
+    height: auto;
+    overflow: visible;
+  }
+}
+
 body.nav-sidebar-visible .app-main {
   margin-left: var(--sidebar-current-width);
   padding-top: var(--topbar-height);

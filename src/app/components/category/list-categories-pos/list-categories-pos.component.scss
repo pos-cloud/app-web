@@ -4,7 +4,8 @@ app-list-categories-pos {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    height: 70vh;
+    flex: 1 1 auto;
+    min-height: 0;
     text-align: center;
 
     p {
@@ -15,8 +16,11 @@ app-list-categories-pos {
   }
 
   .categories-list {
-    height: 70vh;
-    overflow: scroll;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    align-content: flex-start;
+    overflow: auto;
   }
 
   .icategory {
@@ -57,6 +61,11 @@ app-list-categories-pos {
 
   /* RESPONSIVE */
   @media (max-width: 767px) {
+    .categories-list {
+      flex: none;
+      overflow: visible;
+    }
+
     .icategory {
       width: 110px;
       height: 130px;

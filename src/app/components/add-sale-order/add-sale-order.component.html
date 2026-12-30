@@ -21,14 +21,14 @@
     </div>
   </div>
   <div class="row container-transaction">
-    <div class="col-md-5 table-container">
+    <div class="table-container">
       <div #containerMovementsOfArticles class="articles-container table-responsive">
-        <table class="table table-striped">
+        <table class="table table-striped line-items-table">
           <thead>
             <tr>
-              <th width="90px">Cantidad</th>
-              <th width="100%">Descripción</th>
-              <th align="right" width="100px" *ngIf="transaction?.type?.showPrices">Monto</th>
+              <th class="col-qty" width="90px">Cantidad</th>
+              <th class="col-desc">Descripción</th>
+              <th class="col-price" align="right" *ngIf="transaction?.type?.showPrices">Precio</th>
             </tr>
           </thead>
           <tbody>
@@ -42,22 +42,23 @@
                   !movementOfArticle.movementParent || (movementOfArticle.isOptional && movementOfArticle.salePrice > 0)
                 "
               >
-                <td>
-                  <span class="badge badge-info">
-                    <b>{{ movementOfArticle.amount }}</b>
-                  </span>
-                  <img
-                    *ngIf="
-                      movementOfArticle.article &&
-                      movementOfArticle.article.picture !== 'default.jpg' &&
-                      movementOfArticle.article.picture !== undefined
-                    "
-                    [src]="movementOfArticle.article.picture"
-                    height="50"
-                    width="50"
-                  />
+                <td class="col-qty" [class.col-qty--solo]="!hasLineArticlePicture(movementOfArticle)">
+                  <div class="line-qty-stack">
+                    <span class="badge badge-info line-qty-badge">
+                      <b>{{ movementOfArticle.amount }}</b>
+                    </span>
+                    <img
+                      *ngIf="hasLineArticlePicture(movementOfArticle)"
+                      class="line-qty-thumb"
+                      [src]="movementOfArticle.article.picture"
+                      height="50"
+                      width="50"
+                      alt=""
+                      (error)="onLineArticlePictureError(movementOfArticle)"
+                    />
+                  </div>
                 </td>
-                <td>
+                <td class="col-desc">
                   <span *ngIf="transaction?.type?.showDescriptionType?.toString() === 'Descripción'">{{
                     movementOfArticle.description
                   }}</span>
@@ -74,7 +75,7 @@
                     <strong>{{ movementOfArticle?.notes }}</strong>
                   </div>
                 </td>
-                <td align="right" *ngIf="transaction?.type?.showPrices">
+                <td class="col-price" align="right" *ngIf="transaction?.type?.showPrices">
                   <div>
                     <span *ngIf="transaction?.type?.showPriceType?.toString() === 'Precio Final'">{{
                       movementOfArticle.salePrice | currency: 'USD' : 'symbol-narrow' : '1.2-2'
@@ -127,221 +128,224 @@
           </tbody>
         </table>
       </div>
-      <div class="row table-totals" *ngIf="transaction.type && transaction.type.showPrices">
-        <table class="table table-striped">
-          <tbody>
-            <tr class="totals">
-              <td align="left">
-                <strong>Productos</strong>
-              </td>
-              <td align="left">
-                <strong>{{ quantity }}</strong>
-              </td>
+      <div class="ticket-footer">
+        <div class="row table-totals" *ngIf="transaction.type && transaction.type.showPrices">
+          <table class="table table-striped">
+            <tbody>
+              <tr class="totals">
+                <td align="left">
+                  <strong>Productos</strong>
+                </td>
+                <td align="left">
+                  <strong>{{ quantity }}</strong>
+                </td>
 
-              <td align="left">
-                <strong>Subtotal</strong>
-              </td>
-              <td align="right">
-                <strong>{{
-                  transaction.totalPrice + transaction.discountAmount | currency: 'USD' : 'symbol-narrow' : '1.2-2'
-                }}</strong>
-              </td>
-            </tr>
+                <td align="left">
+                  <strong>Subtotal</strong>
+                </td>
+                <td align="right">
+                  <strong>{{
+                    transaction.totalPrice + transaction.discountAmount | currency: 'USD' : 'symbol-narrow' : '1.2-2'
+                  }}</strong>
+                </td>
+              </tr>
 
-            <tr
-              class="totals"
-              *ngIf="
-                transaction.discountAmount > 0 &&
-                transactionMovement !== 'Stock' &&
-                transactionMovement !== 'Producción'
-              "
-            >
-              <td align="left"></td>
-              <td align="left"></td>
-              <td align="left">
-                <strong>Descuento</strong>
-              </td>
-              <td align="right">
-                <strong>({{ transaction.discountAmount | currency: 'USD' : 'symbol-narrow' : '1.2-2' }})</strong>
-              </td>
-            </tr>
+              <tr
+                class="totals"
+                *ngIf="
+                  transaction.discountAmount > 0 &&
+                  transactionMovement !== 'Stock' &&
+                  transactionMovement !== 'Producción'
+                "
+              >
+                <td align="left"></td>
+                <td align="left"></td>
+                <td align="left">
+                  <strong>Descuento</strong>
+                </td>
+                <td align="right">
+                  <strong>({{ transaction.discountAmount | currency: 'USD' : 'symbol-narrow' : '1.2-2' }})</strong>
+                </td>
+              </tr>
 
-            <tr
-              *ngIf="
-                (transactionMovement !== 'Stock' || transactionMovement !== 'Producción') &&
-                transaction.type.requestTaxes
-              "
-              [ngClass]="{ disabled: loading, enabled: !loading }"
-              class="pointer totals"
-            >
-              <td align="left"></td>
-              <td align="left"></td>
-              <td align="left">
-                <strong>Neto Gravado</strong>
-              </td>
-              <td align="right">
-                <strong>{{ totalTaxesBase | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}</strong>
-              </td>
-            </tr>
+              <tr
+                *ngIf="
+                  (transactionMovement !== 'Stock' || transactionMovement !== 'Producción') &&
+                  transaction.type.requestTaxes
+                "
+                [ngClass]="{ disabled: loading, enabled: !loading }"
+                class="pointer totals"
+              >
+                <td align="left"></td>
+                <td align="left"></td>
+                <td align="left">
+                  <strong>Neto Gravado</strong>
+                </td>
+                <td align="right">
+                  <strong>{{ totalTaxesBase | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}</strong>
+                </td>
+              </tr>
 
-            <tr
-              *ngIf="
-                (transactionMovement !== 'Stock' || transactionMovement !== 'Producción') &&
-                transaction.type.requestTaxes
-              "
-              (click)="!loading ? openModal('change-taxes') : $event.stopPropagation()"
-              [ngClass]="{ disabled: loading, enabled: !loading }"
-              class="pointer totals"
-            >
-              <td align="left"></td>
-              <td align="left"></td>
-              <td align="left">
-                <strong>Impuestos</strong>
-              </td>
-              <td align="right">
-                <strong>{{ totalTaxesAmount | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}</strong>
-              </td>
-            </tr>
-            <tr
-              *ngIf="
-                transaction.exempt > 0 &&
-                transactionMovement !== 'Stock' &&
-                transactionMovement !== 'Producción' &&
-                transaction.type.requestTaxes
-              "
-              [ngClass]="{ disabled: loading, enabled: !loading }"
-              class="pointer totals"
-            >
-              <td align="left"></td>
-              <td align="left"></td>
-              <td align="left">
-                <strong>Exento</strong>
-              </td>
-              <td align="right">
-                <strong>{{ transaction.exempt | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}</strong>
-              </td>
-            </tr>
-            <tr>
-              <td align="left">
-                <div *ngIf="m3 > 0" class="d-inline-block me-3"><strong>M<sup>3</sup>:</strong> {{ m3 }}</div>
-                <br />
-                <div *ngIf="weight > 0" class="d-inline-block me-3"><strong>Peso:</strong> {{ weight }}</div>
-              </td>
-              <td align="left">
-                <!-- <div *ngIf="height > 0" class="d-inline-block me-3"><strong>Altura:</strong> {{ height }}</div>
+              <tr
+                *ngIf="
+                  (transactionMovement !== 'Stock' || transactionMovement !== 'Producción') &&
+                  transaction.type.requestTaxes
+                "
+                (click)="!loading ? openModal('change-taxes') : $event.stopPropagation()"
+                [ngClass]="{ disabled: loading, enabled: !loading }"
+                class="pointer totals"
+              >
+                <td align="left"></td>
+                <td align="left"></td>
+                <td align="left">
+                  <strong>Impuestos</strong>
+                </td>
+                <td align="right">
+                  <strong>{{ totalTaxesAmount | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}</strong>
+                </td>
+              </tr>
+              <tr
+                *ngIf="
+                  transaction.exempt > 0 &&
+                  transactionMovement !== 'Stock' &&
+                  transactionMovement !== 'Producción' &&
+                  transaction.type.requestTaxes
+                "
+                [ngClass]="{ disabled: loading, enabled: !loading }"
+                class="pointer totals"
+              >
+                <td align="left"></td>
+                <td align="left"></td>
+                <td align="left">
+                  <strong>Exento</strong>
+                </td>
+                <td align="right">
+                  <strong>{{ transaction.exempt | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}</strong>
+                </td>
+              </tr>
+              <tr>
+                <td align="left">
+                  <div *ngIf="m3 > 0" class="d-inline-block me-3"><strong>M<sup>3</sup>:</strong> {{ m3 }}</div>
+                  <br />
+                  <div *ngIf="weight > 0" class="d-inline-block me-3"><strong>Peso:</strong> {{ weight }}</div>
+                </td>
+                <td align="left">
+                  <!-- <div *ngIf="height > 0" class="d-inline-block me-3"><strong>Altura:</strong> {{ height }}</div>
                 <div *ngIf="width > 0" class="d-inline-block me-3"><strong>Ancho:</strong> {{ width }}</div>
                 <div *ngIf="depth > 0" class="d-inline-block me-3"><strong>Largo:</strong> {{ depth }}</div> -->
-              </td>
-              <td align="left">
-                <h6>
-                  <b>TOTAL</b>
-                </h6>
-              </td>
-              <td align="right">
-                <h5>
-                  <b>{{ transaction.totalPrice | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}</b>
-                </h5>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div
-        class="row"
-        *ngIf="transactionMovement && transactionMovement !== 'Stock' && transactionMovement !== 'Producción'"
-      >
+                </td>
+                <td align="left">
+                  <h6>
+                    <b>TOTAL</b>
+                  </h6>
+                </td>
+                <td align="right">
+                  <h5>
+                    <b>{{ transaction.totalPrice | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}</b>
+                  </h5>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <div
-          *ngIf="transaction.type && !transaction.type.fastPayment"
-          class="col-md-12 btn-action btn-large center-content"
-          (click)="!loading ? openModal('charge') : $event.stopPropagation()"
-          [ngClass]="{ disabled: loading, enabled: !loading }"
-          ngbTooltip="Atajo: F2"
-          placement="top"
+          class="row"
+          *ngIf="transactionMovement && transactionMovement !== 'Stock' && transactionMovement !== 'Producción'"
         >
-          <span
-            *ngIf="transactionMovement && transactionMovement === 'Compra' && transaction.type.requestPaymentMethods"
-            >Pagar</span
+          <div
+            *ngIf="transaction.type && !transaction.type.fastPayment"
+            class="col-md-12 btn-action btn-large center-content"
+            (click)="!loading ? openModal('charge') : $event.stopPropagation()"
+            [ngClass]="{ disabled: loading, enabled: !loading }"
+            ngbTooltip="Atajo: F2"
+            placement="top"
           >
-          <span *ngIf="transactionMovement && transactionMovement === 'Venta' && transaction.type.requestPaymentMethods"
-            >Cobrar</span
+            <span
+              *ngIf="transactionMovement && transactionMovement === 'Compra' && transaction.type.requestPaymentMethods"
+              >Pagar</span
+            >
+            <span
+              *ngIf="transactionMovement && transactionMovement === 'Venta' && transaction.type.requestPaymentMethods"
+              >Cobrar</span
+            >
+            <span
+              *ngIf="transactionMovement && transactionMovement === 'Venta' && !transaction.type.requestPaymentMethods"
+              >Finalizar</span
+            >
+          </div>
+          <div
+            *ngIf="transaction.type && transaction.type.fastPayment"
+            class="col-md-6 col-sm-6 col-6 btn-action btn-large center-content"
+            (click)="!loading ? openModal('charge', null, transaction.type.fastPayment) : $event.stopPropagation()"
+            [ngClass]="{ disabled: loading, enabled: !loading }"
+            ngbTooltip="Atajo: F1"
+            placement="top"
           >
-          <span
-            *ngIf="transactionMovement && transactionMovement === 'Venta' && !transaction.type.requestPaymentMethods"
-            >Finalizar</span
+            <span>{{ transaction.type.fastPayment.name }}</span>
+          </div>
+          <div
+            *ngIf="transaction.type && transaction.type.fastPayment"
+            class="col-md-6 col-sm-6 col-6 btn-action btn-large center-content"
+            (click)="!loading ? openModal('charge') : $event.stopPropagation()"
+            [ngClass]="{ disabled: loading, enabled: !loading }"
+            ngbTooltip="Atajo: F2"
+            placement="top"
           >
+            <span *ngIf="transactionMovement && transactionMovement === 'Compra'">Pagar</span>
+            <span *ngIf="transactionMovement && transactionMovement === 'Venta'">Cobrar</span>
+          </div>
         </div>
         <div
-          *ngIf="transaction.type && transaction.type.fastPayment"
-          class="col-md-6 col-sm-6 col-6 btn-action btn-large center-content"
-          (click)="!loading ? openModal('charge', null, transaction.type.fastPayment) : $event.stopPropagation()"
-          [ngClass]="{ disabled: loading, enabled: !loading }"
-          ngbTooltip="Atajo: F1"
-          placement="top"
+          class="row"
+          *ngIf="transactionMovement && transactionMovement !== 'Stock' && transactionMovement !== 'Producción'"
         >
-          <span>{{ transaction.type.fastPayment.name }}</span>
+          <div
+            class="col-md-4 col-sm-4 col-4 btn-action btn-large center-content"
+            (click)="!loading ? openModal('add_client') : $event.stopPropagation()"
+            [ngClass]="{ disabled: loading, enabled: !loading }"
+          >
+            <span *ngIf="transactionMovement && transactionMovement === 'Compra'">Proveedor</span>
+            <span *ngIf="transactionMovement && transactionMovement === 'Venta'">Cliente</span>
+          </div>
+          <div
+            class="col-md-4 col-sm-4 col-4 btn-action btn-large center-content"
+            (click)="!loading ? openModal('apply_discount') : $event.stopPropagation()"
+            [ngClass]="{ disabled: loading, enabled: !loading }"
+          >
+            Descuento
+          </div>
+          <div
+            class="col-md-4 col-sm-4 col-4 btn-action btn-large center-content"
+            (click)="!loading ? openModal('cancel') : $event.stopPropagation()"
+            [ngClass]="{ disabled: loading, enabled: !loading }"
+          >
+            Anular
+          </div>
         </div>
         <div
-          *ngIf="transaction.type && transaction.type.fastPayment"
-          class="col-md-6 col-sm-6 col-6 btn-action btn-large center-content"
-          (click)="!loading ? openModal('charge') : $event.stopPropagation()"
-          [ngClass]="{ disabled: loading, enabled: !loading }"
-          ngbTooltip="Atajo: F2"
-          placement="top"
+          class="row"
+          *ngIf="transactionMovement && (transactionMovement === 'Stock' || transactionMovement === 'Producción')"
         >
-          <span *ngIf="transactionMovement && transactionMovement === 'Compra'">Pagar</span>
-          <span *ngIf="transactionMovement && transactionMovement === 'Venta'">Cobrar</span>
-        </div>
-      </div>
-      <div
-        class="row"
-        *ngIf="transactionMovement && transactionMovement !== 'Stock' && transactionMovement !== 'Producción'"
-      >
-        <div
-          class="col-md-4 col-sm-4 col-4 btn-action btn-large center-content"
-          (click)="!loading ? openModal('add_client') : $event.stopPropagation()"
-          [ngClass]="{ disabled: loading, enabled: !loading }"
-        >
-          <span *ngIf="transactionMovement && transactionMovement === 'Compra'">Proveedor</span>
-          <span *ngIf="transactionMovement && transactionMovement === 'Venta'">Cliente</span>
-        </div>
-        <div
-          class="col-md-4 col-sm-4 col-4 btn-action btn-large center-content"
-          (click)="!loading ? openModal('apply_discount') : $event.stopPropagation()"
-          [ngClass]="{ disabled: loading, enabled: !loading }"
-        >
-          Descuento
-        </div>
-        <div
-          class="col-md-4 col-sm-4 col-4 btn-action btn-large center-content"
-          (click)="!loading ? openModal('cancel') : $event.stopPropagation()"
-          [ngClass]="{ disabled: loading, enabled: !loading }"
-        >
-          Anular
-        </div>
-      </div>
-      <div
-        class="row"
-        *ngIf="transactionMovement && (transactionMovement === 'Stock' || transactionMovement === 'Producción')"
-      >
-        <table class="table table-striped">
-          <tbody>
-            <tr class="totals">
-              <td align="left">
-                <strong>Total: {{ quantity }}</strong>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <div
-          class="col-md-12 btn-action btn-large center-content"
-          (click)="!loading ? finish() : $event.stopPropagation()"
-          [ngClass]="{ disabled: loading, enabled: !loading }"
-        >
-          <span>Procesar</span>
+          <table class="table table-striped">
+            <tbody>
+              <tr class="totals">
+                <td align="left">
+                  <strong>Total: {{ quantity }}</strong>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div
+            class="col-md-12 btn-action btn-large center-content"
+            (click)="!loading ? finish() : $event.stopPropagation()"
+            [ngClass]="{ disabled: loading, enabled: !loading }"
+          >
+            <span>Procesar</span>
+          </div>
         </div>
       </div>
     </div>
-    <div class="col-md-7">
+    <div class="catalog-container">
       <div class="row filterArticle">
         <div class="col-md-12">
           <div class="input-group">
@@ -443,7 +447,7 @@
           </nav>
         </div>
       </div>
-      <div class="row" *ngIf="display">
+      <div class="row catalog-panel" *ngIf="display">
         <div class="col-md-12">
           <app-list-articles-pos
             (eventAddItem)="addItem($event)"
@@ -454,7 +458,7 @@
           ></app-list-articles-pos>
         </div>
       </div>
-      <div class="row" *ngIf="display">
+      <div class="row catalog-panel" *ngIf="display">
         <div class="col-md-12">
           <app-list-categories-pos
             (eventSelectCategory)="showArticles($event)"
