@@ -43,27 +43,7 @@
             *ngIf="transaction && transaction.type && transaction.type.showPrices"
           >
             <span class="badge badge-info">
-              <b *ngIf="transaction.type.transactionMovement.toString() !== 'Venta'">{{
-                article.costPrice | currency: 'USD' : 'symbol-narrow' : '1.2-2'
-              }}</b>
-              <b *ngIf="transaction.type.transactionMovement.toString() === 'Venta'">
-                {{
-                  article.salePrice -
-                    (article.salePrice * this.discountCompany) / 100 -
-                    (article.salePrice * this.discountCompanyGroup) / 100 | currency: 'USD' : 'symbol-narrow' : '1.2-2'
-                }}
-              </b>
-              <div
-                *ngIf="
-                  (transaction &&
-                    transaction.company &&
-                    transaction.company.priceList &&
-                    transaction.company.priceList._id) ||
-                  transaction.priceList
-                "
-              >
-                <b>PL:{{ getRealPrice(article) | currency: 'USD' : 'symbol-narrow' : '1.2-2' }} </b>
-              </div>
+              <b>{{ getListPrice(article) | currency: 'USD' : 'symbol-narrow' : '1.2-2' }}</b>
             </span>
           </div>
           <img

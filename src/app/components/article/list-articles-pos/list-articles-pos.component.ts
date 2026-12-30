@@ -1001,11 +1001,10 @@ export class ListArticlesPosComponent implements OnInit, OnChanges {
       return article?.costPrice ?? null;
     }
 
-    // Venta: precio con descuentos de compañía/grupo (mismo criterio que el grid actual)
-    const salePrice = article?.salePrice ?? null;
-    if (salePrice === null) return null;
+    if (!article) return null;
 
-    return salePrice - (salePrice * this.discountCompany) / 100 - (salePrice * this.discountCompanyGroup) / 100;
+    // Venta: lista si hay lista; si no, salePrice con descuentos.
+    return this.getRealPrice(article);
   }
 
   beep() {
