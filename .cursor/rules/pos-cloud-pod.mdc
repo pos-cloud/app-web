@@ -1,5 +1,5 @@
 ---
-description: Alcance del pod POS Cloud, roles y prohibición de merge.
+description: Alcance del pod POS Cloud y prohibición de merge.
 alwaysApply: true
 ---
 
@@ -19,6 +19,4 @@ No leas ni modifiques otras carpetas de `/Users/francoandroetto/Projects`.
 
 No abras rama nueva ni pushees. Dejá los cambios en stage, parado en `dev`. No hagas merge. En `e2e` y `docs` seguí la regla de entrega de ese repo.
 
-Delegá en los subagentes de `.cursor/agents/` de este repo. Si el rol no está definido acá, el cambio pertenece a otro repo.
-
-Si el cambio se nota en el sistema que usa el cliente, el rol `documentador` de `docs` actualiza la guía. Ese rol no toca el código de producto.
+Si el cambio se nota en el sistema que usa el cliente, actualizá también la guía en `docs`.
