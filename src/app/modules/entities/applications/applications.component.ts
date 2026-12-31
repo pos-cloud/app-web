@@ -318,7 +318,10 @@ export class ListApplicationsComponent implements OnInit, OnDestroy {
 
   public getApplication() {
     this._applicationService
-      .find({ query: { operationType: { $ne: 'D' } } })
+      .find({
+        project: { _id: 1 },
+        query: { operationType: { $ne: 'D' } },
+      })
       .pipe(
         takeUntil(this.destroy$),
         switchMap((result) => {

@@ -67,10 +67,10 @@ function panelTitle(block: string): string {
   return titleBlock.match(/<p class="app-panel-name">([^<]+)<\/p>/)?.[1]?.trim() ?? '';
 }
 
-async function createComponent() {
+async function createComponent(findResult: unknown = []) {
   const applicationService = {
-    find: jest.fn().mockReturnValue(of([])),
-    getById: jest.fn(),
+    find: jest.fn().mockReturnValue(of(findResult)),
+    getById: jest.fn().mockReturnValue(of({ status: 200, result: { _id: 'app-1' } })),
     save: jest.fn().mockReturnValue(of({ status: 200, result: { _id: 'app-1' } })),
     update: jest.fn().mockReturnValue(of({ status: 200 })),
   };
@@ -175,9 +175,23 @@ describe('ListApplicationsComponent pantalla Aplicaciones', () => {
   });
 
   it('arranca con el título del listado y puede guardar', async () => {
-    const { component } = await createComponent();
+    const { component, applicationService } = await createComponent();
 
     expect(component.title).toBe('Listado de Aplicaciones');
     expect(typeof component.handleApplicationOperation).toBe('function');
+    expect(applicationService.find).toHaveBeenCalledWith({
+      project: { _id: 1 },
+      query: { operationType: { $ne: 'D' } },
+    });
+  });
+
+  it('cuando find devuelve un _id, pide la aplicación con getById', async () => {
+    const { applicationService } = await createComponent([{ _id: 'app-1' }]);
+
+    expect(applicationService.find).toHaveBeenCalledWith({
+      project: { _id: 1 },
+      query: { operationType: { $ne: 'D' } },
+    });
+    expect(applicationService.getById).toHaveBeenCalledWith('app-1');
   });
 });
