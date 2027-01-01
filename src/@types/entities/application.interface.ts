@@ -103,6 +103,12 @@ export interface Application extends Activity {
   accessControl?: {
     /** Última descarga de la planilla de socios para HikCentral. */
     lastExportDate?: string;
+    appKey?: string;
+    groupId?: string;
+    accessLevelId?: string;
+    lastSyncDate?: string;
+    lastSyncCount?: number;
+    lastSyncSkipped?: number;
   };
   claude?: {
     token: string;

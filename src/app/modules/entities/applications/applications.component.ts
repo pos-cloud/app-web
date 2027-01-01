@@ -72,6 +72,9 @@ export class ListApplicationsComponent implements OnInit, OnDestroy {
   public feArSaveLoadingIndex: number | null = null;
   public scaleCsvLoading: boolean = false;
   public accessControlLoading: boolean = false;
+  public accessControlConnectLoading: boolean = false;
+  public accessControlSyncLoading: boolean = false;
+  public accessControlLevels: { id: string; name: string }[] = [];
   public focusEvent = new EventEmitter<boolean>();
   public feArPendingCrtFiles: File[][] = [];
 
@@ -147,6 +150,11 @@ export class ListApplicationsComponent implements OnInit, OnDestroy {
         periods: this.fb.array(
           BOOKING_PERIODS.map((p) => this.fb.group({ id: [p.id], from: [p.from], to: [p.to], enabled: [true] }))
         ),
+      }),
+      accessControl: this.fb.group({
+        appKey: [''],
+        secretKey: [''],
+        accessLevelId: [''],
       }),
       menu: this.fb.group({
         portain: [''],
@@ -342,6 +350,7 @@ export class ListApplicationsComponent implements OnInit, OnDestroy {
           if (result.status === 200) {
             this.application = Array.isArray(result.result) ? result.result[0] : result.result;
             this.setValuesForm();
+            this.loadAccessControlLevels();
           } else {
             this._toastService.showToast(result);
           }
@@ -396,6 +405,12 @@ export class ListApplicationsComponent implements OnInit, OnDestroy {
         whatsapp: catalog?.whatsapp ?? '',
         instagram: catalog?.instagram ?? '',
         facebook: catalog?.facebook ?? '',
+      },
+
+      accessControl: {
+        appKey: this.application?.accessControl?.appKey ?? '',
+        secretKey: '',
+        accessLevelId: this.application?.accessControl?.accessLevelId ?? '',
       },
 
       appointments: {
@@ -617,6 +632,128 @@ export class ListApplicationsComponent implements OnInit, OnDestroy {
         error: () => {
           this._toastService.showToast(null, 'danger', '', 'No se pudo generar la planilla de control de acceso.');
           this.accessControlLoading = false;
+        },
+      });
+  }
+
+  private loadAccessControlLevels(): void {
+    if (!this.application?.accessControl?.appKey) {
+      return;
+    }
+    this._applicationService
+      .getAccessControlLevels()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (result) => {
+          if (result?.status === 200) {
+            this.accessControlLevels = result.result ?? [];
+          }
+        },
+      });
+  }
+
+  public connectAccessControl(): void {
+    const accessControl = this.integracionesForm.get('accessControl')?.value ?? {};
+    this.accessControlConnectLoading = true;
+    this._applicationService
+      .connectAccessControl({
+        appKey: accessControl.appKey,
+        secretKey: accessControl.secretKey,
+        accessLevelId: accessControl.accessLevelId,
+      })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (result) => {
+          if (result?.status !== 200) {
+            this._toastService.showToast(result);
+            this.accessControlConnectLoading = false;
+            return;
+          }
+          this.accessControlLevels = result.result?.accessLevels ?? [];
+          if (this.application) {
+            this.application.accessControl = {
+              ...(this.application.accessControl ?? {}),
+              appKey: result.result?.appKey,
+              groupId: result.result?.groupId,
+              accessLevelId: result.result?.accessLevelId,
+            };
+          }
+          this.integracionesForm.get('accessControl.secretKey')?.setValue('');
+          if (result.result?.accessLevelId) {
+            this.integracionesForm.get('accessControl.accessLevelId')?.setValue(result.result.accessLevelId);
+          } else if (this.accessControlLevels.length === 1) {
+            this.integracionesForm.get('accessControl.accessLevelId')?.setValue(this.accessControlLevels[0].id);
+          }
+          this._toastService.showToast(null, 'success', '', 'Hik-Connect quedó conectado.');
+          this.accessControlConnectLoading = false;
+        },
+        error: () => {
+          this._toastService.showToast(null, 'danger', '', 'No se pudo conectar con Hik-Connect.');
+          this.accessControlConnectLoading = false;
+        },
+      });
+  }
+
+  public syncAccessControlMembers(): void {
+    const accessLevelId = this.integracionesForm.get('accessControl.accessLevelId')?.value;
+    if (!accessLevelId) {
+      this._toastService.showToast(null, 'warning', '', 'Elegí el nivel de acceso antes de sincronizar.');
+      return;
+    }
+
+    this.accessControlSyncLoading = true;
+    this._applicationService
+      .connectAccessControl({ accessLevelId })
+      .pipe(
+        takeUntil(this.destroy$),
+        switchMap((connectResult) => {
+          if (connectResult?.status !== 200) {
+            throw connectResult;
+          }
+          return this._applicationService.syncAccessControlMembers();
+        })
+      )
+      .subscribe({
+        next: (result) => {
+          if (result?.status !== 200) {
+            this._toastService.showToast(result);
+            this.accessControlSyncLoading = false;
+            return;
+          }
+          const synced = Number(result.result?.synced ?? 0);
+          const skipped = Number(result.result?.skipped ?? 0);
+          const failed = Array.isArray(result.result?.failed) ? result.result.failed.length : 0;
+          if (this.application) {
+            this.application.accessControl = {
+              ...(this.application.accessControl ?? {}),
+              lastSyncDate: new Date().toISOString(),
+              lastSyncCount: synced,
+              lastSyncSkipped: skipped,
+              accessLevelId,
+            };
+          }
+          if (failed > 0) {
+            this._toastService.showToast(
+              null,
+              'warning',
+              '',
+              `Se sincronizaron ${synced} socios. Quedaron afuera ${skipped}. No se pudieron ${failed}.`
+            );
+          } else if (skipped > 0) {
+            this._toastService.showToast(
+              null,
+              'warning',
+              '',
+              `Se sincronizaron ${synced} socios. Quedaron afuera ${skipped} por no tener un DNI válido o tenerlo repetido.`
+            );
+          } else {
+            this._toastService.showToast(null, 'success', '', `Se sincronizaron ${synced} socios.`);
+          }
+          this.accessControlSyncLoading = false;
+        },
+        error: () => {
+          this._toastService.showToast(null, 'danger', '', 'No se pudieron sincronizar los socios.');
+          this.accessControlSyncLoading = false;
         },
       });
   }

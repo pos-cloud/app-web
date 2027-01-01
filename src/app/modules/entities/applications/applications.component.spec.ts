@@ -73,6 +73,9 @@ async function createComponent(findResult: unknown = []) {
     getById: jest.fn().mockReturnValue(of({ status: 200, result: { _id: 'app-1' } })),
     save: jest.fn().mockReturnValue(of({ status: 200, result: { _id: 'app-1' } })),
     update: jest.fn().mockReturnValue(of({ status: 200 })),
+    getAccessControlLevels: jest.fn().mockReturnValue(of({ status: 200, result: [] })),
+    connectAccessControl: jest.fn().mockReturnValue(of({ status: 200, result: {} })),
+    syncAccessControlMembers: jest.fn().mockReturnValue(of({ status: 200, result: { synced: 0, skipped: 0, failed: [] } })),
   };
 
   TestBed.resetTestingModule();
@@ -163,6 +166,8 @@ describe('ListApplicationsComponent pantalla Aplicaciones', () => {
     expect(balanza).toContain('(click)="downloadScaleModel()"');
     expect(controlAcceso).toContain('Descargar modelo');
     expect(controlAcceso).toContain('(click)="downloadAccessControlModel()"');
+    expect(controlAcceso).toContain('(click)="connectAccessControl()"');
+    expect(controlAcceso).toContain('(click)="syncAccessControlMembers()"');
   });
 
   it('el catálogo conserva popupClass catalog-typeahead-menu', () => {

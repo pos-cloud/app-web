@@ -503,7 +503,7 @@
             </ng-template>
           </ngb-panel>
 
-          <!-- Panel Control de acceso (HikCentral) -->
+          <!-- Panel Control de acceso (HikCentral / Hik-Connect) -->
           <ngb-panel id="ControlAcceso">
             <ng-template ngbPanelTitle>
               <div class="app-panel-title">
@@ -512,19 +512,73 @@
               </div>
             </ng-template>
             <ng-template ngbPanelContent>
-              <div class="row">
+              <div class="row" formGroupName="accessControl">
                 <div class="col-md-12">
                   <div class="alert alert-info mb-3" role="alert">
-                    Planilla de socios para importar en HikCentral. El ID y la tarjeta son el DNI del cliente. Quien
-                    debe cuota sale con la vigencia vencida. Antes de importar, el departamento
-                    <strong>Socios</strong> tiene que existir en HikCentral.
+                    Sincroniza los socios con Hik-Connect. El ID y la tarjeta son el DNI del cliente. Quien debe cuota
+                    sale con la vigencia vencida. En Hik-Connect tiene que existir el departamento
+                    <strong>Socios</strong>.
                   </div>
-                  <p class="text-muted mb-2" *ngIf="application?.accessControl?.lastExportDate">
+                  <div class="row">
+                    <div class="col-md-6 mb-2">
+                      <label>API Key</label>
+                      <input type="text" class="form-control" formControlName="appKey" autocomplete="off" />
+                    </div>
+                    <div class="col-md-6 mb-2">
+                      <label>API Secret</label>
+                      <input type="password" class="form-control" formControlName="secretKey" autocomplete="new-password" />
+                      <small class="text-muted" *ngIf="application?.accessControl?.appKey">
+                        El API Secret ya está guardado. Dejalo vacío para conservarlo.
+                      </small>
+                    </div>
+                    <div class="col-md-6 mb-2" *ngIf="accessControlLevels.length">
+                      <label>Nivel de acceso</label>
+                      <select class="form-control" formControlName="accessLevelId">
+                        <option value="">Elegí el nivel</option>
+                        <option *ngFor="let level of accessControlLevels" [value]="level.id">{{ level.name }}</option>
+                      </select>
+                    </div>
+                  </div>
+                  <p class="text-muted mb-2" *ngIf="application?.accessControl?.lastSyncDate">
+                    Última sync: {{ application.accessControl.lastSyncDate | date: 'dd/MM/yyyy HH:mm' }}
+                    <span *ngIf="application?.accessControl?.lastSyncCount != null">
+                      · {{ application.accessControl.lastSyncCount }} socios
+                    </span>
+                  </p>
+                  <button
+                    type="button"
+                    class="btn btn-primary mr-2 mb-2"
+                    [disabled]="accessControlConnectLoading"
+                    (click)="connectAccessControl()"
+                  >
+                    <i
+                      class="fa mr-1"
+                      [ngClass]="{ 'fa-link': !accessControlConnectLoading, 'fa-spinner fa-spin': accessControlConnectLoading }"
+                      aria-hidden="true"
+                    ></i>
+                    <span *ngIf="!accessControlConnectLoading">Conectar</span>
+                    <span *ngIf="accessControlConnectLoading">Conectando…</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-primary mr-2 mb-2"
+                    [disabled]="accessControlSyncLoading"
+                    (click)="syncAccessControlMembers()"
+                  >
+                    <i
+                      class="fa mr-1"
+                      [ngClass]="{ 'fa-refresh': !accessControlSyncLoading, 'fa-spinner fa-spin': accessControlSyncLoading }"
+                      aria-hidden="true"
+                    ></i>
+                    <span *ngIf="!accessControlSyncLoading">Sincronizar socios</span>
+                    <span *ngIf="accessControlSyncLoading">Sincronizando…</span>
+                  </button>
+                  <p class="text-muted mb-2 mt-3" *ngIf="application?.accessControl?.lastExportDate">
                     Última descarga: {{ application.accessControl.lastExportDate | date: 'dd/MM/yyyy HH:mm' }}
                   </p>
                   <button
                     type="button"
-                    class="btn btn-primary"
+                    class="btn btn-outline-primary"
                     [disabled]="accessControlLoading"
                     (click)="downloadAccessControlModel()"
                   >
